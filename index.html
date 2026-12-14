@@ -1,0 +1,3162 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>AUREUS · 翻币竞技</title>
+<meta name="description" content="黑金风格 3D 翻硬币游戏：单人养成、天赋树、成就、排行榜，局域网 WebRTC 双人正反面对战。" />
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+/* =========================================================
+   AUREUS · 黑金棱角设计系统
+   ========================================================= */
+:root{
+  --bg:#050506;
+  --panel:#0d0c0f;
+  --panel2:#131117;
+  --gold:#d4af37;
+  --gold-hi:#f6e0a3;
+  --gold-lo:#7a5f1c;
+  --line:rgba(212,175,55,.22);
+  --line-strong:rgba(212,175,55,.55);
+  --text:#e9e3d3;
+  --muted:#8d8677;
+  --dim:#5c564b;
+  --red:#b5473c;
+  --green:#93a86a;
+}
+*{ box-sizing:border-box; }
+html, body{ margin:0; padding:0; }
+body{
+  min-height:100vh;
+  background:#050506;
+  color:var(--text);
+  font-family:"Bahnschrift","Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  overflow-x:hidden;
+  padding-bottom:70px;
+  -webkit-tap-highlight-color:transparent;
+  overscroll-behavior-y:none;
+}
+@media(min-width:900px){ body{ padding-bottom:0; } }
+button, input, textarea{ font-family:inherit; }
+
+/* 背景：细金网格 + 顶部金色辉光 */
+.bg-deco{
+  position:fixed; inset:0; z-index:-2; pointer-events:none;
+  background:
+    radial-gradient(1000px 560px at 50% -12%, rgba(212,175,55,.16), transparent 62%),
+    radial-gradient(700px 500px at 100% 100%, rgba(212,175,55,.06), transparent 60%),
+    repeating-linear-gradient(0deg, rgba(212,175,55,.035) 0 1px, transparent 1px 72px),
+    repeating-linear-gradient(90deg, rgba(212,175,55,.035) 0 1px, transparent 1px 72px),
+    #050506;
+}
+.bg-deco::after{
+  content:""; position:absolute; inset:0;
+  background:linear-gradient(115deg, transparent 42%, rgba(212,175,55,.045) 50%, transparent 58%);
+}
+
+.hidden{ display:none !important; }
+.mono{ font-family:"Consolas","SF Mono",ui-monospace,monospace; font-variant-numeric:tabular-nums; letter-spacing:.02em; }
+.serif{ font-family:Georgia,"Times New Roman","Songti SC","STSong","SimSun",serif; }
+.muted{ color:var(--muted); }
+.dim{ color:var(--dim); }
+.gold{ color:var(--gold-hi); }
+
+/* ========================= 顶栏 ========================= */
+.topbar{
+  position:sticky; top:0; z-index:50; display:flex; align-items:stretch;
+  background:rgba(6,6,8,.93); backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--line);
+}
+.brand{
+  display:flex; align-items:center; gap:10px; padding:8px 16px; cursor:pointer;
+  border-right:1px solid var(--line);
+  background:linear-gradient(135deg, rgba(212,175,55,.18), transparent 72%);
+}
+.brand-mark{
+  width:34px; height:34px; display:grid; place-items:center;
+  font-family:Georgia,serif; font-weight:900; font-size:18px; color:#120d02;
+  background:linear-gradient(135deg,#f6e0a3,#c99b2c 55%,#7a5f1c);
+  clip-path:polygon(0 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%);
+}
+.brand-title{ font-family:Georgia,serif; letter-spacing:.3em; font-weight:700; color:var(--gold-hi); font-size:14px; line-height:1; }
+.brand-sub{ font-size:9px; letter-spacing:.24em; color:var(--muted); margin-top:4px; }
+.nav-desktop{ display:none; align-items:stretch; flex:1; overflow-x:auto; }
+@media(min-width:900px){ .nav-desktop{ display:flex; } }
+.nav-btn{
+  position:relative; padding:0 15px; font-size:13px; letter-spacing:.16em; font-weight:700;
+  color:var(--muted); background:transparent; border:0; border-right:1px solid rgba(212,175,55,.1);
+  cursor:pointer; transition:color .15s, background .15s; white-space:nowrap;
+}
+.nav-btn:hover{ color:var(--gold-hi); background:rgba(212,175,55,.08); }
+.nav-btn.active{ color:#120d02; background:linear-gradient(180deg,#f6e0a3,#c99b2c); }
+.hud{ margin-left:auto; display:flex; align-items:stretch; }
+.hud-cell{ display:flex; flex-direction:column; justify-content:center; padding:6px 13px; border-left:1px solid var(--line); min-width:78px; }
+.hud-label{ font-size:9px; letter-spacing:.22em; color:var(--dim); }
+.hud-val{ font-family:"Consolas",monospace; font-weight:700; color:var(--gold-hi); font-size:15px; font-variant-numeric:tabular-nums; }
+@media(max-width:899px){
+  .brand{ display:none; }
+  .hud{ width:100%; }
+  .hud-cell{ flex:1; min-width:0; border-left:0; border-right:1px solid var(--line); padding:6px 10px; }
+  .hud-cell:last-child{ border-right:0; }
+  .nav-mobile{
+    position:fixed; left:0; right:0; bottom:0; z-index:50; display:flex;
+    background:rgba(6,6,8,.96); backdrop-filter:blur(10px); border-top:1px solid var(--line);
+    padding-bottom:env(safe-area-inset-bottom);
+  }
+  .nav-mobile .nav-btn{ flex:1; padding:9px 0 7px; border-right:1px solid rgba(212,175,55,.08); font-size:10px; letter-spacing:.06em; }
+  .nav-mobile .nav-btn:last-child{ border-right:0; }
+}
+.nav-mobile{ display:none; }
+@media(max-width:899px){ .nav-mobile{ display:flex; } }
+
+/* ========================= 布局容器 ========================= */
+.wrap{ max-width:1400px; margin:0 auto; padding:8px; }
+@media(min-width:640px){ .wrap{ padding:12px; } }
+.grid{ display:grid; gap:8px; }
+.g12{ grid-template-columns:repeat(12,minmax(0,1fr)); }
+.col-12{ grid-column:span 12; }
+@media(min-width:980px){
+  .col-3{ grid-column:span 3; } .col-4{ grid-column:span 4; } .col-5{ grid-column:span 5; }
+  .col-6{ grid-column:span 6; } .col-7{ grid-column:span 7; } .col-8{ grid-column:span 8; }
+  .col-9{ grid-column:span 9; }
+}
+.row{ display:flex; align-items:center; gap:8px; }
+.row-between{ display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.grow{ flex:1; min-width:0; }
+.view{ animation:viewIn .28s ease both; }
+@keyframes viewIn{ from{ opacity:0; transform:translateY(8px); } to{ opacity:1; transform:none; } }
+
+/* ========================= 面板 / 格子 ========================= */
+.panel{
+  position:relative; padding:14px;
+  background:linear-gradient(160deg, rgba(22,21,26,.96), rgba(10,10,12,.97));
+  border:1px solid var(--line);
+  clip-path:polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
+}
+.panel::before{
+  content:""; position:absolute; left:0; top:0; width:34px; height:2px;
+  background:linear-gradient(90deg,var(--gold),transparent); pointer-events:none;
+}
+.panel::after{
+  content:""; position:absolute; right:0; bottom:0; width:34px; height:2px;
+  background:linear-gradient(270deg,var(--gold),transparent); pointer-events:none;
+}
+.panel-head{
+  display:flex; align-items:center; gap:8px;
+  font-size:11px; letter-spacing:.26em; color:var(--gold); font-weight:700; text-transform:uppercase;
+}
+.panel-head::before{ content:""; width:9px; height:9px; background:var(--gold); clip-path:polygon(0 0,100% 0,100% 100%); }
+.panel-head .head-right{ margin-left:auto; letter-spacing:.06em; color:var(--muted); font-weight:600; }
+
+.cell{
+  position:relative; padding:10px 12px;
+  background:linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.01));
+  border:1px solid var(--line);
+  clip-path:polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%);
+}
+.cell-label{ font-size:10px; letter-spacing:.18em; color:var(--muted); }
+.cell-val{ font-family:"Consolas",ui-monospace,monospace; font-weight:700; font-size:20px; color:var(--gold-hi); margin-top:2px; font-variant-numeric:tabular-nums; }
+.cell-sub{ font-size:11px; color:var(--muted); margin-top:2px; letter-spacing:.04em; }
+
+.tag{
+  display:inline-flex; align-items:center; padding:2px 8px; font-size:10px; font-weight:700;
+  letter-spacing:.16em; color:var(--gold-hi); border:1px solid var(--line-strong);
+  background:rgba(212,175,55,.08);
+  clip-path:polygon(4px 0,100% 0,100% calc(100% - 4px),calc(100% - 4px) 100%,0 100%,0 4px);
+}
+.tag.dim-tag{ color:var(--muted); border-color:var(--line); background:rgba(255,255,255,.02); }
+
+.progress{ height:6px; background:rgba(255,255,255,.06); border:1px solid rgba(212,175,55,.18); overflow:hidden; }
+.progress-fill{ height:100%; background:linear-gradient(90deg,#7a5f1c,#d4af37 60%,#f6e0a3); transition:width .3s ease; }
+
+/* ========================= 按钮 ========================= */
+.btn{
+  --cut:10px;
+  position:relative; display:inline-flex; align-items:center; justify-content:center; gap:8px;
+  padding:11px 18px; font-size:13px; font-weight:800; letter-spacing:.16em; text-align:center;
+  color:var(--gold-hi); border:1px solid var(--line-strong);
+  background:linear-gradient(180deg, rgba(212,175,55,.14), rgba(212,175,55,.03));
+  clip-path:polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, var(--cut) 100%, 0 calc(100% - var(--cut)));
+  cursor:pointer; transition:background .16s, color .16s, transform .08s, border-color .16s;
+  user-select:none;
+}
+.btn:hover:not(:disabled){ background:linear-gradient(180deg, rgba(212,175,55,.3), rgba(212,175,55,.08)); color:#fff4d2; }
+.btn:active:not(:disabled){ transform:translateY(1px); }
+.btn:disabled{ opacity:.38; cursor:not-allowed; }
+.btn-gold{ color:#120d02; border-color:#f6e0a3; background:linear-gradient(135deg,#f6e0a3 0%,#d4af37 48%,#a07d22 100%); }
+.btn-gold:hover:not(:disabled){ color:#0b0802; background:linear-gradient(135deg,#fff2c8,#e8c757 50%,#b48c26); }
+.btn-ghost{ color:var(--text); border-color:var(--line); background:rgba(255,255,255,.025); }
+.btn-ghost:hover:not(:disabled){ background:rgba(212,175,55,.12); color:var(--gold-hi); }
+.btn-danger{ color:#f0b3ac; border-color:rgba(181,71,60,.55); background:linear-gradient(180deg, rgba(181,71,60,.2), rgba(181,71,60,.05)); }
+.btn-danger:hover:not(:disabled){ background:linear-gradient(180deg, rgba(181,71,60,.34), rgba(181,71,60,.1)); color:#ffd9d4; }
+.btn-block{ display:flex; width:100%; }
+.btn-sm{ padding:7px 12px; font-size:11px; --cut:7px; }
+.btn-lg{ padding:16px 22px; font-size:16px; letter-spacing:.24em; --cut:14px; }
+.btn-xl{ padding:20px 22px; font-size:18px; letter-spacing:.3em; --cut:16px; }
+
+/* 首页 / 系统入口的大按钮 */
+.menu-btn{
+  display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%;
+  padding:14px 16px; text-align:left; cursor:pointer;
+  color:var(--text); background:linear-gradient(90deg, rgba(212,175,55,.08), rgba(212,175,55,.01));
+  border:1px solid var(--line);
+  clip-path:polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
+  transition:background .16s, border-color .16s, padding .16s;
+}
+.menu-btn:hover{ background:linear-gradient(90deg, rgba(212,175,55,.2), rgba(212,175,55,.03)); border-color:var(--line-strong); }
+.menu-btn .m-name{ font-weight:800; letter-spacing:.18em; font-size:14px; color:var(--gold-hi); }
+.menu-btn .m-sub{ font-size:11px; color:var(--muted); margin-top:3px; letter-spacing:.06em; }
+.menu-btn .m-arrow{ color:var(--gold); font-family:Georgia,serif; font-size:18px; }
+
+/* ========================= 3D 舞台 ========================= */
+.stage{
+  position:relative; width:100%; overflow:hidden;
+  background:
+    radial-gradient(60% 70% at 50% 42%, rgba(212,175,55,.16), rgba(0,0,0,0) 70%),
+    linear-gradient(180deg,#0d0d10,#08080a);
+  border:1px solid var(--line);
+  clip-path:polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 18px 100%, 0 calc(100% - 18px));
+}
+.stage::before{
+  content:""; position:absolute; inset:10px; z-index:0; pointer-events:none;
+  border:1px solid rgba(212,175,55,.1);
+}
+.stage canvas{ position:absolute; inset:0; display:block; width:100%; height:100%; z-index:1; }
+.stage .css-stage{
+  position:absolute; inset:0; z-index:2; display:none; flex-wrap:wrap; align-items:center;
+  align-content:center; justify-content:center; gap:4%; padding:7%; pointer-events:none;
+}
+.stage .css-stage.on{ display:flex; }
+.stage-home{ height:280px; }
+@media(min-width:640px){ .stage-home{ height:320px; } }
+.stage-solo{ height:340px; }
+@media(min-width:640px){ .stage-solo{ height:400px; } }
+.stage-battle{ height:250px; }
+@media(min-width:640px){ .stage-battle{ height:300px; } }
+.stage.pulse{ animation:stagePulse .45s ease; }
+@keyframes stagePulse{
+  0%{ box-shadow:inset 0 0 0 1px rgba(246,224,163,0); }
+  35%{ box-shadow:inset 0 0 0 2px rgba(246,224,163,.6), inset 0 0 70px rgba(212,175,55,.22); }
+  100%{ box-shadow:inset 0 0 0 1px rgba(246,224,163,0); }
+}
+.float-layer{ position:absolute; inset:0; z-index:5; pointer-events:none; overflow:hidden; }
+.float-gain{
+  position:absolute; left:50%; top:18%; transform:translateX(-50%);
+  font-family:Georgia,"Songti SC",serif; font-weight:900; font-size:34px; white-space:nowrap;
+  animation:floatUp 1.05s ease-out forwards; text-shadow:0 2px 18px rgba(0,0,0,.85);
+}
+.float-gain.gain{ color:#f6e0a3; }
+.float-gain.crit{ color:#ffb45e; font-size:42px; }
+.float-gain.auto{ color:#cbbd8a; font-size:20px; }
+@keyframes floatUp{
+  0%{ opacity:0; transform:translate(-50%, 18px) scale(.7); }
+  20%{ opacity:1; transform:translate(-50%, 0) scale(1.08); }
+  100%{ opacity:0; transform:translate(-50%, -92px) scale(1); }
+}
+/* CSS 3D 回退硬币 */
+.fb-coin{ perspective:700px; }
+.fb-inner{ position:relative; width:100%; height:100%; transform-style:preserve-3d; will-change:transform; }
+.fb-face{
+  position:absolute; inset:0; display:grid; place-items:center; border-radius:50%;
+  backface-visibility:hidden; -webkit-backface-visibility:hidden; font-family:Georgia,"Songti SC",serif; font-weight:900;
+  background:radial-gradient(circle at 35% 30%, #fff3c4, #d4af37 45%, #7a5f1c 100%);
+  color:#2a1c02; box-shadow:inset 0 0 0 4px rgba(255,240,200,.35);
+}
+.fb-face.back{ transform:rotateX(180deg); background:radial-gradient(circle at 35% 30%, #e2e6ec, #8a9099 45%, #2c3037 100%); color:#14161a; }
+
+/* 战斗倒计时 */
+.countdown-mask{
+  position:absolute; inset:0; z-index:20; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px;
+  background:rgba(5,5,6,.82); backdrop-filter:blur(2px);
+}
+.count-label{ font-size:11px; letter-spacing:.34em; color:var(--muted); }
+.count-num{
+  font-family:Georgia,serif; font-size:92px; font-weight:900; line-height:1; color:var(--gold-hi);
+  text-shadow:0 0 44px rgba(246,224,163,.4);
+}
+.count-pop{ animation:countPop .9s ease both; }
+@keyframes countPop{
+  0%{ opacity:0; transform:scale(1.7); } 28%{ opacity:1; transform:scale(1); }
+  80%{ opacity:1; transform:scale(1); } 100%{ opacity:0; transform:scale(.72); }
+}
+
+/* 战斗结果格 */
+.slot-row{ display:grid; grid-template-columns:repeat(10,minmax(0,1fr)); gap:4px; }
+.slot{
+  aspect-ratio:1/1; display:grid; place-items:center;
+  font-family:Georgia,"Songti SC",serif; font-weight:900; font-size:15px; color:var(--dim);
+  border:1px solid rgba(212,175,55,.16); background:rgba(255,255,255,.02);
+  clip-path:polygon(0 0, calc(100% - 5px) 0, 100% 5px, 100% 100%, 0 100%);
+  transition:background .2s, color .2s, transform .2s;
+}
+.slot.heads{ color:#120d02; background:linear-gradient(135deg,#f6e0a3,#c99b2c); border-color:#f6e0a3; }
+.slot.tails{ color:#e6e8ec; background:linear-gradient(135deg,#3a3f47,#181b20); border-color:#6b7280; }
+.slot.pop{ transform:scale(1.12); }
+@media(max-width:480px){ .slot{ font-size:12px; } }
+
+.result-band{
+  display:flex; align-items:center; gap:14px; padding:12px 14px;
+  border:1px solid var(--line-strong);
+  background:linear-gradient(90deg, rgba(212,175,55,.16), rgba(212,175,55,.02));
+  clip-path:polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
+}
+.result-title{ font-family:Georgia,"Songti SC",serif; font-size:46px; font-weight:900; line-height:1; width:66px; text-align:center; }
+.result-title.win{ color:#f6e0a3; text-shadow:0 0 26px rgba(246,224,163,.55); }
+.result-title.lose{ color:var(--red); }
+.result-title.draw{ color:var(--muted); }
+.result-delta{ font-family:"Consolas",monospace; font-weight:700; font-size:26px; font-variant-numeric:tabular-nums; }
+.result-delta.win{ color:#f6e0a3; } .result-delta.lose{ color:#e07a6e; } .result-delta.draw{ color:var(--muted); }
+.result-detail{ font-size:13px; letter-spacing:.08em; color:var(--text); }
+
+/* ========================= 下注区 ========================= */
+.bet-input{
+  width:100%; padding:11px 14px; outline:none; font-family:"Consolas",monospace; font-weight:700; font-size:24px;
+  color:var(--gold-hi); background:#0a0a0c; border:1px solid var(--line-strong);
+  clip-path:polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%);
+}
+.bet-input:focus{ border-color:#f6e0a3; background:#0f0d08; }
+.bet-input:disabled{ opacity:.45; }
+.bet-error{ min-height:16px; font-size:12px; font-weight:700; color:#e07a6e; letter-spacing:.04em; }
+
+.side-btn{
+  position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px;
+  padding:14px 8px; cursor:pointer; color:var(--text);
+  background:linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,.01));
+  border:1px solid var(--line);
+  clip-path:polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
+  transition:border-color .15s, background .15s, box-shadow .15s;
+}
+.side-btn .side-mark{ font-family:Georgia,"Songti SC",serif; font-weight:900; font-size:38px; line-height:1; color:var(--muted); transition:color .15s, text-shadow .15s; }
+.side-btn .side-text{ font-size:11px; letter-spacing:.26em; color:var(--muted); }
+.side-btn:hover:not(:disabled){ border-color:var(--line-strong); }
+.side-btn.selected{ border-color:#f6e0a3; background:linear-gradient(180deg, rgba(212,175,55,.28), rgba(212,175,55,.05)); box-shadow:inset 0 0 26px rgba(212,175,55,.18); }
+.side-btn.selected .side-mark{ color:#f6e0a3; text-shadow:0 0 18px rgba(246,224,163,.55); }
+.side-btn.selected .side-text{ color:#f6e0a3; }
+.side-btn:disabled{ opacity:.32; cursor:not-allowed; }
+
+/* 房间码输入 */
+.code-area{
+  width:100%; padding:9px 10px; resize:none; outline:none;
+  font-family:"Consolas",monospace; font-size:11px; line-height:1.45; color:#cfc6ad;
+  background:#0a0a0c; border:1px solid var(--line);
+  clip-path:polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%);
+}
+.code-area:focus{ border-color:var(--line-strong); }
+.spinner{
+  width:14px; height:14px; border-radius:50%; border:2px solid rgba(212,175,55,.25);
+  border-top-color:var(--gold-hi); animation:spin .8s linear infinite; display:inline-block;
+}
+@keyframes spin{ to{ transform:rotate(360deg); } }
+.log-box{ max-height:132px; overflow-y:auto; font-family:"Consolas",monospace; font-size:11px; line-height:1.55; color:var(--dim); }
+.log-box::-webkit-scrollbar{ width:4px; } .log-box::-webkit-scrollbar-thumb{ background:var(--gold-lo); }
+
+/* ========================= 商店 / 天赋 / 成就 ========================= */
+.item-mark{
+  width:42px; height:42px; display:grid; place-items:center; flex-shrink:0;
+  font-family:Georgia,serif; font-weight:900; font-size:18px; color:#120d02;
+  background:linear-gradient(135deg,#f6e0a3,#c99b2c 55%,#7a5f1c);
+  clip-path:polygon(0 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%);
+}
+.item-name{ font-weight:800; font-size:15px; color:var(--text); letter-spacing:.08em; }
+.item-desc{ font-size:12px; color:var(--muted); line-height:1.5; margin-top:3px; }
+.item-next{ font-size:11px; letter-spacing:.08em; color:var(--muted); }
+
+.talent-node{ position:relative; padding:11px 12px; background:rgba(255,255,255,.025); border:1px solid var(--line); transition:border-color .15s; }
+.talent-node.unlocked{ border-color:var(--line-strong); background:linear-gradient(180deg, rgba(212,175,55,.1), rgba(212,175,55,.02)); }
+.talent-node.locked{ opacity:.55; }
+.pips{ display:flex; gap:4px; }
+.pip{ width:8px; height:8px; background:rgba(255,255,255,.12); transform:rotate(45deg); }
+.pip.on{ background:var(--gold); box-shadow:0 0 8px rgba(212,175,55,.6); }
+.talent-link{ width:1px; height:14px; margin:0 auto; background:linear-gradient(var(--gold-lo), transparent); }
+
+/* 成就 */
+.ach-card{ position:relative; padding:12px; border:1px solid var(--line); background:rgba(255,255,255,.02); clip-path:polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px)); }
+.ach-card.done{ border-color:var(--line-strong); background:linear-gradient(160deg, rgba(212,175,55,.16), rgba(212,175,55,.02)); }
+.ach-idx{ font-family:"Consolas",monospace; font-size:12px; color:var(--gold); letter-spacing:.1em; }
+
+/* 列表行 */
+.list-row{
+  display:flex; align-items:center; gap:10px; padding:10px 12px;
+  background:rgba(255,255,255,.025); border:1px solid var(--line);
+  clip-path:polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%);
+}
+.rank-no{ width:28px; height:28px; display:grid; place-items:center; flex-shrink:0; font-family:"Consolas",monospace; font-weight:700; font-size:12px; color:var(--muted); border:1px solid var(--line); }
+.rank-no.top{ color:#120d02; background:linear-gradient(135deg,#f6e0a3,#c99b2c); border-color:#f6e0a3; }
+
+/* 成就 / 晋升横幅 */
+.banner{ position:fixed; inset:0; z-index:90; display:flex; align-items:center; justify-content:center; pointer-events:none; }
+.banner-card{
+  min-width:min(86vw, 520px); padding:26px 34px; text-align:center;
+  background:linear-gradient(160deg, #1a160c, #090806 72%);
+  border:1px solid #f6e0a3;
+  clip-path:polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 18px 100%, 0 calc(100% - 18px));
+  box-shadow:0 0 90px rgba(212,175,55,.28);
+  animation:bannerIn 2.1s ease both;
+}
+.banner-kicker{ font-size:11px; letter-spacing:.42em; color:var(--gold); }
+.banner-title{ font-family:Georgia,"Songti SC",serif; font-size:38px; font-weight:900; color:#f6e0a3; margin-top:8px; letter-spacing:.06em; text-shadow:0 0 32px rgba(246,224,163,.35); }
+.banner-sub{ font-size:12px; letter-spacing:.16em; color:var(--muted); margin-top:10px; }
+@keyframes bannerIn{
+  0%{ opacity:0; transform:scale(.86); } 12%{ opacity:1; transform:scale(1); }
+  82%{ opacity:1; transform:scale(1); } 100%{ opacity:0; transform:scale(1.04); }
+}
+
+/* 右上角提示 */
+#toasts{ position:fixed; top:66px; right:10px; z-index:80; display:flex; flex-direction:column; gap:6px; align-items:flex-end; pointer-events:none; }
+.toast{
+  padding:9px 14px; font-size:12px; font-weight:700; letter-spacing:.08em; color:var(--text);
+  background:rgba(12,11,8,.95); border:1px solid var(--line-strong); border-left:3px solid var(--gold);
+  clip-path:polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%);
+  max-width:82vw; transition:opacity .25s, transform .25s;
+}
+.toast.error{ border-left-color:var(--red); color:#f0b3ac; }
+.toast.win{ border-left-color:#f6e0a3; color:var(--gold-hi); }
+
+/* 首页英雄区 */
+.hero-title{ font-family:Georgia,"Songti SC",serif; font-size:30px; font-weight:900; letter-spacing:.14em; color:var(--gold-hi); line-height:1.1; }
+.hero-rank{ font-size:13px; letter-spacing:.3em; color:var(--gold); margin-top:8px; }
+.shake{ animation:shake .35s ease; }
+@keyframes shake{ 0%,100%{transform:translateX(0)} 25%{transform:translateX(-5px)} 50%{transform:translateX(5px)} 75%{transform:translateX(-3px)} }
+</style>
+</head>
+<body>
+<div class="bg-deco"></div>
+
+<!-- ==================== 顶栏 ==================== -->
+<header class="topbar">
+  <div class="brand" onclick="go('home')">
+    <div class="brand-mark">A</div>
+    <div>
+      <div class="brand-title">AUREUS</div>
+      <div class="brand-sub">翻币竞技</div>
+    </div>
+  </div>
+  <nav id="nav-desktop" class="nav-desktop"></nav>
+  <div class="hud">
+    <div class="hud-cell"><span class="hud-label">金币</span><span class="hud-val" id="hdr-coins">0</span></div>
+    <div class="hud-cell"><span class="hud-label">等级</span><span class="hud-val" id="hdr-level">Lv.1</span></div>
+    <div class="hud-cell" id="hdr-tp-wrap"><span class="hud-label">天赋点</span><span class="hud-val" id="hdr-tp">0</span></div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- ==================== 主页 ==================== -->
+  <section id="view-home" class="view">
+    <div class="grid g12">
+      <!-- 英雄区 -->
+      <div class="col-12 col-4">
+        <div class="panel" style="height:100%; display:flex; flex-direction:column;">
+          <div class="row-between">
+            <div class="panel-head">AUREUS</div>
+            <span class="tag" id="home-level">Lv.1</span>
+          </div>
+          <div class="stage stage-home" id="home-stage" style="margin-top:10px;">
+            <canvas id="home-canvas"></canvas>
+            <div id="home-css" class="css-stage"></div>
+          </div>
+          <div style="margin-top:12px; text-align:center;">
+            <div class="hero-title" id="home-name">玩家</div>
+            <div class="hero-rank" id="home-rank">青铜学徒</div>
+          </div>
+          <div style="margin-top:12px;">
+            <div class="row-between" style="font-size:11px; letter-spacing:.1em;">
+              <span class="muted">阶级进度</span>
+              <span class="gold mono" id="home-rank-next">--</span>
+            </div>
+            <div class="progress" style="margin-top:6px;"><div class="progress-fill" id="home-level-bar" style="width:0%"></div></div>
+            <div class="row-between" style="font-size:11px; margin-top:6px;">
+              <span class="dim" id="home-next-cost">升级需 0 金币</span>
+              <span class="dim" id="home-ach-mini">成就 0%</span>
+            </div>
+          </div>
+          <div class="grid" style="grid-template-columns:1fr 1fr; margin-top:12px;">
+            <button class="btn btn-gold" onclick="go('solo')">单人翻币</button>
+            <button class="btn" onclick="go('online')">联机对战</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 数据面板 -->
+      <div class="col-12 col-4">
+        <div class="panel" style="height:100%;">
+          <div class="panel-head">资产档案 <span class="head-right" id="home-record-mini">0 胜 0 负</span></div>
+          <div class="grid" style="grid-template-columns:1fr 1fr; margin-top:10px;">
+            <div class="cell"><div class="cell-label">持有金币</div><div class="cell-val" id="st-coins">0</div></div>
+            <div class="cell"><div class="cell-label">累计收益</div><div class="cell-val" id="st-earned">0</div></div>
+            <div class="cell"><div class="cell-label">累计翻币</div><div class="cell-val" id="st-flips">0</div></div>
+            <div class="cell"><div class="cell-label">正面概率</div><div class="cell-val" id="st-chance">50%</div></div>
+            <div class="cell"><div class="cell-label">联机胜率</div><div class="cell-val" id="st-winrate">--</div></div>
+            <div class="cell"><div class="cell-label">联机连胜</div><div class="cell-val" id="st-streak">0</div></div>
+            <div class="cell"><div class="cell-label">成就进度</div><div class="cell-val" id="st-ach">0/0</div></div>
+            <div class="cell"><div class="cell-label">天赋点</div><div class="cell-val" id="st-talent">0</div></div>
+          </div>
+          <div style="margin-top:10px;">
+            <div class="row-between" style="font-size:11px; letter-spacing:.1em;">
+              <span class="muted">单次收益纪录</span><span class="gold mono" id="home-solo-best">0</span>
+            </div>
+            <div class="progress" style="margin-top:6px;"><div class="progress-fill" id="home-solo-best-bar" style="width:0%"></div></div>
+          </div>
+          <div class="grid" style="grid-template-columns:1fr 1fr; margin-top:12px;">
+            <div class="cell"><div class="cell-label">联机场次</div><div class="cell-val" id="st-games">0</div></div>
+            <div class="cell"><div class="cell-label">最大赢注</div><div class="cell-val" id="st-bestbet">0</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 系统入口 -->
+      <div class="col-12 col-4">
+        <div class="panel" style="height:100%; display:flex; flex-direction:column; gap:8px;">
+          <div class="panel-head">系统终端</div>
+          <button class="menu-btn" onclick="go('shop')">
+            <div><div class="m-name">商店升级</div><div class="m-sub">等级 · 硬币 · 帮手 · 多硬币 · 自动机器</div></div>
+            <div class="m-arrow">→</div>
+          </button>
+          <button class="menu-btn" onclick="go('talents')">
+            <div><div class="m-name">天赋树</div><div class="m-sub">财富 / 概率 / 点击 / 联机 四条分支</div></div>
+            <div class="m-arrow">→</div>
+          </button>
+          <button class="menu-btn" onclick="go('achievements')">
+            <div><div class="m-name">成就殿堂</div><div class="m-sub">完成挑战领取金币与天赋点奖励</div></div>
+            <div class="m-arrow">→</div>
+          </button>
+          <button class="menu-btn" onclick="go('leaderboard')">
+            <div><div class="m-name">排行榜</div><div class="m-sub">单人收益纪录 · 联机胜场 · 对局流水</div></div>
+            <div class="m-arrow">→</div>
+          </button>
+          <div class="grid grow" style="grid-template-columns:1fr 1fr; align-content:end;">
+            <button class="btn btn-ghost" onclick="renamePlayer()">修改昵称</button>
+            <button class="btn btn-danger" onclick="resetSave()">重置存档</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <style>
+  /* 单人 / 联机页补充样式 */
+  .stat-row{ display:flex; justify-content:space-between; align-items:center; padding:7px 0; border-bottom:1px dashed rgba(212,175,55,.12); font-size:12px; color:var(--muted); letter-spacing:.04em; }
+  .stat-row b{ color:var(--gold-hi); font-family:"Consolas",monospace; font-weight:700; }
+  .gear-row{ display:flex; justify-content:space-between; align-items:center; padding:8px 10px; border:1px solid var(--line); background:rgba(255,255,255,.02); font-size:12px; color:var(--muted); letter-spacing:.06em; }
+  .gear-row b{ color:var(--gold-hi); font-family:"Consolas",monospace; }
+  .solo-result{ position:absolute; left:50%; bottom:12px; transform:translateX(-50%); z-index:6; white-space:nowrap; font-family:Georgia,"Songti SC",serif; font-size:13px; letter-spacing:.24em; color:var(--muted); }
+  .history-row{ display:flex; gap:4px; overflow-x:auto; min-height:22px; }
+  .h-chip{ flex-shrink:0; width:20px; height:20px; display:grid; place-items:center; font-family:Georgia,"Songti SC",serif; font-size:11px; font-weight:900; clip-path:polygon(0 0, calc(100% - 4px) 0, 100% 4px, 100% 100%, 0 100%); }
+  .h-chip.h{ color:#120d02; background:linear-gradient(135deg,#f6e0a3,#c99b2c); }
+  .h-chip.t{ color:#cfd4dc; background:#1d2026; border:1px solid #3a4048; }
+
+  .mode-switch{ display:inline-flex; border:1px solid var(--line); background:rgba(255,255,255,.02); }
+  .mode-btn{ padding:5px 12px; font-size:11px; font-weight:700; letter-spacing:.14em; color:var(--muted); background:transparent; border:0; cursor:pointer; }
+  .mode-btn + .mode-btn{ border-left:1px solid var(--line); }
+  .mode-btn.active{ color:#120d02; background:linear-gradient(180deg,#f6e0a3,#c99b2c); }
+  .tiny-note{ font-size:12px; line-height:1.6; color:var(--muted); margin-top:8px; letter-spacing:.03em; }
+  .step-label{ font-size:11px; font-weight:700; letter-spacing:.2em; color:var(--gold); }
+  .choice-btn{
+    display:flex; flex-direction:column; align-items:flex-start; gap:4px; padding:14px 14px; cursor:pointer;
+    color:var(--text); background:linear-gradient(160deg, rgba(212,175,55,.1), rgba(212,175,55,.02));
+    border:1px solid var(--line);
+    clip-path:polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
+    transition:border-color .15s, background .15s;
+  }
+  .choice-btn:hover{ border-color:var(--line-strong); background:linear-gradient(160deg, rgba(212,175,55,.2), rgba(212,175,55,.04)); }
+  .choice-title{ font-weight:800; font-size:15px; letter-spacing:.16em; color:var(--gold-hi); }
+  .choice-sub{ font-size:11px; letter-spacing:.06em; color:var(--muted); }
+  .rule-list{ display:flex; flex-direction:column; gap:8px; margin-top:10px; }
+  .rule-list > div{ display:flex; gap:10px; font-size:12px; line-height:1.6; color:var(--muted); letter-spacing:.03em; }
+  .rule-list b{ font-family:"Consolas",monospace; color:var(--gold); flex-shrink:0; }
+  </style>
+
+  <!-- ==================== 单人模式 ==================== -->
+  <section id="view-solo" class="view hidden">
+    <div class="grid g12">
+      <!-- 左侧数据 -->
+      <div class="col-12 col-3" style="display:flex; flex-direction:column; gap:8px;">
+        <div class="cell"><div class="cell-label">本次收益</div><div class="cell-val" id="solo-session">+0</div></div>
+        <div class="cell"><div class="cell-label">当前金币</div><div class="cell-val" id="solo-coins">0</div></div>
+        <div class="cell"><div class="cell-label">累计翻币</div><div class="cell-val" id="solo-flips">0</div></div>
+        <div class="cell"><div class="cell-label">连击 / 正面率</div><div class="cell-val" id="solo-combo">x0 · 50%</div></div>
+        <div class="panel grow">
+          <div class="panel-head">翻币属性</div>
+          <div style="margin-top:6px;">
+            <div class="stat-row"><span>每次翻币</span><b id="stat-multi">1 枚</b></div>
+            <div class="stat-row"><span>正面概率</span><b id="stat-chance">50%</b></div>
+            <div class="stat-row"><span>单枚收益</span><b id="stat-gain">1.0</b></div>
+            <div class="stat-row"><span>暴击概率 ×3</span><b id="stat-crit">0%</b></div>
+            <div class="stat-row" style="border-bottom:0;"><span>自动速度</span><b id="stat-auto">0 /秒</b></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 中央舞台 -->
+      <div class="col-12 col-6">
+        <div class="panel" style="padding:8px;">
+          <div class="row-between" style="padding:2px 4px 8px;">
+            <div class="panel-head">翻币台</div>
+            <span class="tag" id="flip-state">就绪</span>
+          </div>
+          <div class="stage stage-solo" id="solo-stage" onclick="manualFlip()">
+            <canvas id="solo-canvas"></canvas>
+            <div id="solo-css" class="css-stage"></div>
+            <div id="solo-floats" class="float-layer"></div>
+            <div id="solo-result" class="solo-result">点击翻币</div>
+          </div>
+          <button id="solo-flip-btn" onclick="manualFlip()" class="btn btn-gold btn-xl btn-block" style="margin-top:8px;">翻开硬币</button>
+          <div class="cell" style="margin-top:8px;">
+            <div class="cell-label">最近结果</div>
+            <div id="solo-history" class="history-row" style="margin-top:5px;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右侧装备 -->
+      <div class="col-12 col-3" style="display:flex; flex-direction:column; gap:8px;">
+        <div class="panel">
+          <div class="panel-head">当前装备</div>
+          <div id="solo-gear" style="margin-top:10px; display:flex; flex-direction:column; gap:6px;"></div>
+        </div>
+        <div class="panel grow" style="display:flex; flex-direction:column; gap:8px;">
+          <div class="panel-head">自动产线</div>
+          <div class="cell">
+            <div class="cell-label">自动翻币速度</div>
+            <div class="cell-val" id="solo-auto-rate">未启用</div>
+            <div class="cell-sub" id="solo-auto-sub">雇佣帮手或购买机器后自动运行</div>
+          </div>
+          <div class="progress"><div class="progress-fill" id="solo-auto-bar" style="width:0%"></div></div>
+          <div class="grow"></div>
+          <button class="btn btn-block" onclick="go('shop')">前往商店升级</button>
+          <button class="btn btn-ghost btn-block" onclick="go('talents')">前往天赋树</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 联机对战 ==================== -->
+  <section id="view-online" class="view hidden">
+    <!-- 房间信息条 -->
+    <div id="online-topbar" class="panel hidden" style="padding:8px 12px; margin-bottom:8px;">
+      <div class="row" style="flex-wrap:wrap; gap:10px;">
+        <span class="tag" id="online-role-label">房主</span>
+        <span class="muted" style="font-size:12px; letter-spacing:.08em;">对手 <b id="online-opp-name" class="gold">--</b></span>
+        <span class="muted" style="font-size:12px; letter-spacing:.08em;">金币 <b id="online-coins" class="gold mono">0</b></span>
+        <span class="grow"></span>
+        <span class="tag dim-tag" id="online-ping">直连</span>
+        <button onclick="leaveRoom()" class="btn btn-danger btn-sm">退出房间</button>
+      </div>
+    </div>
+
+    <!-- 大厅 -->
+    <div id="online-lobby" class="grid g12">
+      <div class="col-12 col-5">
+        <div class="panel" style="height:100%;">
+          <div class="row-between">
+            <div class="panel-head">联机配对</div>
+            <div class="mode-switch">
+              <button id="mode-p2p" onclick="setPairMode('p2p')" class="mode-btn">房间码</button>
+              <button id="mode-local" onclick="setPairMode('local')" class="mode-btn">本机配对</button>
+            </div>
+          </div>
+          <p class="tiny-note" id="pair-hint">房主生成房间码，好友粘贴后生成应答码，房主再粘贴应答码完成 P2P 直连。</p>
+          <div id="role-picker" class="grid" style="grid-template-columns:1fr 1fr; margin-top:10px;">
+            <button onclick="hostRoom()" class="choice-btn">
+              <span class="choice-title">创建房间</span>
+              <span class="choice-sub">房主 · 生成房间码</span>
+            </button>
+            <button onclick="joinRoom()" class="choice-btn">
+              <span class="choice-title">加入房间</span>
+              <span class="choice-sub">好友 · 输入房间码</span>
+            </button>
+          </div>
+          <div id="pair-box" class="hidden" style="margin-top:10px;">
+            <div id="host-step1" class="hidden">
+              <div class="row-between" style="margin-bottom:4px;">
+                <span class="step-label">01 房间码 · 发给好友</span>
+                <button class="btn btn-ghost btn-sm" onclick="copyText('host-code')">复制</button>
+              </div>
+              <textarea id="host-code" readonly rows="3" class="code-area" placeholder="正在生成房间码..."></textarea>
+              <div style="margin:8px 0 4px;"><span class="step-label">02 粘贴好友应答码</span></div>
+              <textarea id="answer-input" rows="3" class="code-area" placeholder="粘贴好友发来的应答码"></textarea>
+              <button class="btn btn-gold btn-block" style="margin-top:6px;" onclick="acceptAnswer()">完成配对</button>
+            </div>
+            <div id="guest-step" class="hidden">
+              <div style="margin-bottom:4px;"><span class="step-label">01 粘贴房主房间码</span></div>
+              <textarea id="offer-input" rows="3" class="code-area" placeholder="粘贴房主的房间码"></textarea>
+              <button class="btn btn-gold btn-block" style="margin-top:6px;" onclick="submitOffer()">生成应答码</button>
+              <div id="guest-step2" class="hidden" style="margin-top:10px;">
+                <div class="row-between" style="margin-bottom:4px;">
+                  <span class="step-label">02 应答码 · 发回房主</span>
+                  <button class="btn btn-ghost btn-sm" onclick="copyText('guest-code')">复制</button>
+                </div>
+                <textarea id="guest-code" readonly rows="3" class="code-area" placeholder="正在生成应答码..."></textarea>
+              </div>
+            </div>
+            <div id="local-pair-box" class="hidden" style="margin-top:10px;">
+              <div class="step-label">本机双开 · 自动交换信令</div>
+              <p class="tiny-note">打开第二个页面标签，一个创建房间，一个加入房间，自动完成配对，数据通道仍为 WebRTC 直连。</p>
+              <div id="local-pair-status" class="gold" style="margin-top:8px; font-size:13px; letter-spacing:.1em;">等待配对</div>
+            </div>
+            <div class="row" style="margin-top:10px;">
+              <span id="pair-spinner" class="spinner hidden"></span>
+              <span id="conn-status" class="muted" style="font-size:12px; letter-spacing:.1em;">未连接</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-12 col-7" style="display:flex; flex-direction:column; gap:8px;">
+        <div class="panel">
+          <div class="panel-head">对局规则</div>
+          <div class="rule-list">
+            <div><b>01</b><span>双方下注相同金币，且必须选择不同面（正面 / 反面）</span></div>
+            <div><b>02</b><span>双方确认后倒计时 3 秒，系统依次翻转 10 枚硬币</span></div>
+            <div><b>03</b><span>出现次数多的一面获胜，赢家赢走全部赌注；5 : 5 平局退还</span></div>
+            <div><b>04</b><span>联机天赋可在获胜时获得额外系统奖励</span></div>
+          </div>
+        </div>
+        <div class="grid" style="grid-template-columns:1fr 1fr; flex:1;">
+          <div class="cell"><div class="cell-label">联机场次</div><div class="cell-val" id="lobby-games">0</div></div>
+          <div class="cell"><div class="cell-label">联机胜场</div><div class="cell-val" id="lobby-wins">0</div></div>
+          <div class="cell"><div class="cell-label">最高连胜</div><div class="cell-val" id="lobby-streak">0</div></div>
+          <div class="cell"><div class="cell-label">最大赢注</div><div class="cell-val" id="lobby-bestbet">0</div></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head">连接日志</div>
+          <div id="online-log" class="log-box" style="margin-top:8px;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 房间内 -->
+    <div id="online-room" class="hidden">
+      <!-- 下注 -->
+      <div id="online-bet" class="grid g12">
+        <div class="col-12 col-5">
+          <div class="panel" style="height:100%;">
+            <div class="panel-head">下注金额 <span class="head-right">最低 10</span></div>
+            <div class="row" style="margin-top:10px;">
+              <input id="bet-input" type="number" min="10" step="1" value="10" oninput="onBetInput()" class="bet-input grow" />
+              <button class="btn btn-ghost" onclick="syncBetInput(state.coins)">全部</button>
+            </div>
+            <div class="grid" style="grid-template-columns:repeat(3,1fr); margin-top:8px;">
+              <button class="btn btn-ghost btn-sm" onclick="syncBetInput(10)">10</button>
+              <button class="btn btn-ghost btn-sm" onclick="syncBetInput(50)">50</button>
+              <button class="btn btn-ghost btn-sm" onclick="syncBetInput(100)">100</button>
+              <button class="btn btn-ghost btn-sm" onclick="syncBetInput(500)">500</button>
+              <button class="btn btn-ghost btn-sm" onclick="syncBetInput(1000)">1,000</button>
+              <button class="btn btn-ghost btn-sm" onclick="syncBetInput(5000)">5,000</button>
+            </div>
+            <div id="bet-error" class="bet-error" style="margin-top:8px;"></div>
+          </div>
+        </div>
+        <div class="col-12 col-7">
+          <div class="panel" style="height:100%;">
+            <div class="panel-head">下注面 <span class="head-right">双方必须选择不同面</span></div>
+            <div class="grid" style="grid-template-columns:1fr 1fr; margin-top:10px;">
+              <button id="side-heads" onclick="selectSide('heads')" class="side-btn">
+                <span class="side-mark">正</span><span class="side-text">正面</span>
+              </button>
+              <button id="side-tails" onclick="selectSide('tails')" class="side-btn">
+                <span class="side-mark">反</span><span class="side-text">反面</span>
+              </button>
+            </div>
+            <div class="grid" style="grid-template-columns:1fr 1fr; margin-top:10px;">
+              <div class="cell">
+                <div class="cell-label">我方 · <span id="bet-my-role">房主</span></div>
+                <div class="cell-val" id="bet-my-status">未确认</div>
+                <div class="cell-sub" id="bet-my-info">--</div>
+              </div>
+              <div class="cell">
+                <div class="cell-label">对方 · <span id="bet-opp-role">好友</span></div>
+                <div class="cell-val" id="bet-opp-status">未确认</div>
+                <div class="cell-sub" id="bet-opp-info">--</div>
+              </div>
+            </div>
+            <button id="bet-confirm-btn" onclick="confirmBet()" class="btn btn-gold btn-xl btn-block" style="margin-top:10px;">确认下注</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 对局 -->
+      <div id="online-battle" class="hidden">
+        <div class="panel">
+          <div class="grid" style="grid-template-columns:1fr auto 1fr; align-items:stretch;">
+            <div class="cell">
+              <div class="cell-label">我方 · <span id="battle-my-side">正面</span></div>
+              <div class="cell-val" id="battle-my-count">0</div>
+            </div>
+            <div class="cell" style="min-width:112px; text-align:center;">
+              <div class="cell-label">系统翻币</div>
+              <div class="cell-val" id="battle-progress">0/10</div>
+            </div>
+            <div class="cell" style="text-align:right;">
+              <div class="cell-label">对方 · <span id="battle-opp-side">反面</span></div>
+              <div class="cell-val" id="battle-opp-count">0</div>
+            </div>
+          </div>
+          <div class="stage stage-battle" id="battle-stage" style="margin-top:8px;">
+            <canvas id="battle-canvas"></canvas>
+            <div id="battle-css" class="css-stage"></div>
+            <div id="countdown-mask" class="countdown-mask hidden">
+              <div class="count-label" id="countdown-label">准备开战</div>
+              <div id="countdown-num" class="count-num">3</div>
+            </div>
+          </div>
+          <div id="battle-slots" class="slot-row" style="margin-top:8px;"></div>
+          <div id="battle-waiting" style="margin-top:8px; font-size:12px; letter-spacing:.2em; color:var(--muted); text-align:center;">等待系统翻币</div>
+
+          <div id="battle-result" class="hidden" style="margin-top:10px;">
+            <div class="result-band">
+              <div id="result-title" class="result-title win">胜</div>
+              <div class="grow">
+                <div id="result-detail" class="result-detail">--</div>
+                <div id="result-bonus" style="font-size:11px; color:var(--muted); margin-top:3px;"></div>
+              </div>
+              <div id="result-delta" class="result-delta win">+0</div>
+            </div>
+            <div class="grid" style="grid-template-columns:1fr 1fr; margin-top:8px;">
+              <button id="result-next-btn" onclick="requestRematch()" class="btn btn-gold">下一轮</button>
+              <button onclick="leaveRoom()" class="btn btn-danger">离开房间</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <!-- ==================== 商店 ==================== -->
+  <section id="view-shop" class="view hidden">
+    <div class="panel" style="margin-bottom:8px;">
+      <div class="row-between" style="flex-wrap:wrap; gap:8px;">
+        <div>
+          <div class="hero-title" style="font-size:22px;">商店升级</div>
+          <div class="muted" style="font-size:12px; margin-top:4px; letter-spacing:.08em;">消耗金币强化等级、硬币、帮手与自动产线</div>
+        </div>
+        <div class="row">
+          <span class="tag">金币 <b id="shop-coins" class="mono" style="margin-left:4px;">0</b></span>
+          <span class="tag">天赋点 <b id="shop-tp" class="mono" style="margin-left:4px;">0</b></span>
+        </div>
+      </div>
+    </div>
+    <div id="shop-list" class="grid" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr));"></div>
+  </section>
+
+  <!-- ==================== 天赋树 ==================== -->
+  <section id="view-talents" class="view hidden">
+    <div class="panel" style="margin-bottom:8px;">
+      <div class="row-between" style="flex-wrap:wrap; gap:8px;">
+        <div>
+          <div class="hero-title" style="font-size:22px;">天赋树</div>
+          <div class="muted" style="font-size:12px; margin-top:4px; letter-spacing:.08em;">每次升级获得 1 点天赋点，四条分支自由构筑</div>
+        </div>
+        <span class="tag">可用天赋点 <b id="talent-points" class="mono" style="margin-left:4px;">0</b></span>
+      </div>
+    </div>
+    <div id="talent-branches" class="grid" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr));"></div>
+  </section>
+
+  <!-- ==================== 成就 ==================== -->
+  <section id="view-achievements" class="view hidden">
+    <div class="panel" style="margin-bottom:8px;">
+      <div class="row-between" style="flex-wrap:wrap; gap:10px;">
+        <div>
+          <div class="hero-title" style="font-size:22px;">成就殿堂</div>
+          <div class="muted" style="font-size:12px; margin-top:4px; letter-spacing:.08em;">完成挑战自动解锁并发放金币与天赋点</div>
+        </div>
+        <div style="min-width:200px;">
+          <div class="row-between" style="font-size:11px; letter-spacing:.14em;">
+            <span class="muted">解锁进度</span>
+            <span class="gold mono"><span id="ach-count">0</span> / <span id="ach-total">0</span></span>
+          </div>
+          <div class="progress" style="margin-top:6px;"><div class="progress-fill" id="ach-progress" style="width:0%"></div></div>
+        </div>
+      </div>
+    </div>
+    <div id="ach-list" class="grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr));"></div>
+  </section>
+
+  <!-- ==================== 排行榜 ==================== -->
+  <section id="view-leaderboard" class="view hidden">
+    <div class="panel" style="margin-bottom:8px;">
+      <div class="row-between" style="flex-wrap:wrap; gap:10px;">
+        <div>
+          <div class="hero-title" style="font-size:22px;">排行榜</div>
+          <div class="muted" style="font-size:12px; margin-top:4px; letter-spacing:.08em;">本地战绩档案 · 单人收益纪录 · 联机胜场</div>
+        </div>
+        <div class="mode-switch">
+          <button data-lb="solo" onclick="switchLb('solo')" class="mode-btn lb-tab">单人纪录</button>
+          <button data-lb="online" onclick="switchLb('online')" class="mode-btn lb-tab">联机榜</button>
+          <button data-lb="history" onclick="switchLb('history')" class="mode-btn lb-tab">对局流水</button>
+        </div>
+      </div>
+    </div>
+    <div id="lb-content" class="grid" style="gap:8px;"></div>
+  </section>
+</main>
+
+<nav class="nav-mobile" id="nav-mobile"></nav>
+<div id="toasts"></div>
+
+<!-- 晋升 / 成就横幅 -->
+<div id="banner" class="banner hidden">
+  <div class="banner-card">
+    <div class="banner-kicker" id="banner-kicker">阶级晋升</div>
+    <div class="banner-title" id="banner-title">白银操盘手</div>
+    <div class="banner-sub" id="banner-sub">Lv.3</div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.137.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.137.0/examples/js/loaders/GLTFLoader.js"></script>
+<script>
+'use strict';
+/* ================================================================
+ * AUREUS · 翻币竞技
+ * 纯前端单文件：本地存档 / 3D 硬币 / 单人养成 / 天赋 / 成就 / 排行榜 / WebRTC 联机
+ * 3D：three.js + gold_coin.glb（加载失败自动降级为程序化硬币 / CSS 3D）
+ * ================================================================ */
+
+/* ---------------- 基础工具 ---------------- */
+const $ = (id) => document.getElementById(id);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const rnd = () => Math.random();
+const now = () => Date.now();
+
+/** 大数字格式化 */
+function fmt(n) {
+  n = Math.floor(n || 0);
+  if (n < 1e6) return n.toLocaleString('en-US');
+  if (n < 1e9) return (n / 1e6).toFixed(2).replace(/\.?0+$/, '') + 'M';
+  return (n / 1e9).toFixed(2).replace(/\.?0+$/, '') + 'B';
+}
+/** 小数格式化 */
+function fmtNum(x) {
+  return (Math.round(x * 100) / 100).toString();
+}
+function fmtTime(ts) {
+  const d = new Date(ts);
+  const p = (v) => String(v).padStart(2, '0');
+  return `${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+function escapeHtml(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+/* ---------------- 存档 ---------------- */
+const SAVE_KEY = 'aureus_coin_save_v2';
+
+function defaultState() {
+  return {
+    version: 2,
+    name: '玩家' + Math.floor(rnd() * 900 + 100),
+    coins: 0,
+    totalEarned: 0,
+    level: 1,
+    talentPoints: 0,
+    upgrades: { coin: 0, helper: 0, multi: 0, auto: 0 },
+    talents: {},
+    achievements: {},
+    stats: {
+      flips: 0, heads: 0, crits: 0, maxCoins: 0,
+      onlineGames: 0, onlineWins: 0, onlineLosses: 0, onlineDraws: 0,
+      bestBetWin: 0, onlineStreak: 0, bestStreak: 0,
+    },
+    soloBest: 0,
+    soloRuns: [],
+    onlineHistory: [],
+    totalTalentRanks: 0,
+  };
+}
+
+let state = defaultState();
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return;
+    const data = JSON.parse(raw);
+    const def = defaultState();
+    state = Object.assign(def, data);
+    state.upgrades = Object.assign(def.upgrades, data.upgrades || {});
+    state.talents = Object.assign({}, data.talents || {});
+    state.achievements = Object.assign({}, data.achievements || {});
+    state.stats = Object.assign(def.stats, data.stats || {});
+    state.soloRuns = data.soloRuns || [];
+    state.onlineHistory = data.onlineHistory || [];
+  } catch (e) {
+    console.warn('读取存档失败，使用默认存档', e);
+  }
+}
+
+let saveTimer = null;
+function save() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(saveNow, 180);
+}
+function saveNow() {
+  clearTimeout(saveTimer);
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) { console.warn('保存失败', e); }
+}
+
+/* ---------------- 阶级称号（成就感体系） ---------------- */
+const RANKS = [
+  { min: 1, name: '青铜学徒' },
+  { min: 3, name: '白银操盘手' },
+  { min: 6, name: '黄金猎手' },
+  { min: 10, name: '铂金领主' },
+  { min: 16, name: '钻石执掌者' },
+  { min: 24, name: '黑金宗师' },
+  { min: 35, name: '永恒铸币官' },
+  { min: 50, name: '铸币主神' },
+];
+function rankOf(level) {
+  let r = RANKS[0];
+  for (const x of RANKS) if (level >= x.min) r = x;
+  return r;
+}
+function nextRank(level) {
+  return RANKS.find((x) => x.min > level) || null;
+}
+
+/* ---------------- 商店配置 ---------------- */
+const SHOP = [
+  {
+    id: 'level', key: 'level', name: '玩家等级', mark: 'L',
+    desc: () => `每级金币收益 +5%，并额外获得 1 点天赋点`,
+    next: () => `Lv.${state.level} → Lv.${state.level + 1}`,
+    cost: () => levelCost(),
+    max: () => state.level >= 60,
+    progress: () => state.level / 60,
+    btnText: '升级',
+  },
+  {
+    id: 'coin', key: 'coin', name: '硬币升级', mark: 'C',
+    desc: () => `强化硬币品质，每级正面概率 +2%（当前 ${(headsChance() * 100).toFixed(1)}%）`,
+    next: () => `Lv.${state.upgrades.coin} → Lv.${state.upgrades.coin + 1}`,
+    cost: () => Math.floor(25 * Math.pow(1.9, state.upgrades.coin)),
+    max: () => state.upgrades.coin >= 10,
+    progress: () => state.upgrades.coin / 10,
+    btnText: '升级',
+  },
+  {
+    id: 'helper', key: 'helper', name: '雇佣帮手', mark: 'H',
+    desc: () => `每个帮手每秒自动翻币 0.35 次，受「助手协同」天赋强化`,
+    next: () => `${state.upgrades.helper} 人 → ${state.upgrades.helper + 1} 人`,
+    cost: () => Math.floor(60 * Math.pow(1.5, state.upgrades.helper)),
+    max: () => state.upgrades.helper >= 20,
+    progress: () => state.upgrades.helper / 20,
+    btnText: '雇佣',
+  },
+  {
+    id: 'multi', key: 'multi', name: '多硬币翻转', mark: 'M',
+    desc: () => `每次翻币同时翻转多枚硬币，每枚独立结算正面与收益`,
+    next: () => `${coinsPerClick()} 枚 → ${coinsPerClick() + 1} 枚`,
+    cost: () => Math.floor(150 * Math.pow(2.4, state.upgrades.multi)),
+    max: () => state.upgrades.multi >= 5,
+    progress: () => state.upgrades.multi / 5,
+    btnText: '解锁',
+  },
+  {
+    id: 'auto', key: 'auto', name: '自动翻币机器', mark: 'A',
+    desc: () => `全自动翻币产线，每台每秒自动翻币 1.8 次`,
+    next: () => (state.upgrades.auto === 0 ? '未解锁 → 1 台' : `${state.upgrades.auto} 台 → ${state.upgrades.auto + 1} 台`),
+    cost: () => Math.floor(1200 * Math.pow(3, state.upgrades.auto)),
+    max: () => state.upgrades.auto >= 3,
+    progress: () => state.upgrades.auto / 3,
+    btnText: '购买',
+  },
+];
+function levelCost() {
+  return Math.floor(30 * Math.pow(1.35, state.level - 1));
+}
+
+/* ---------------- 天赋配置 ---------------- */
+const TALENTS = [
+  {
+    id: 'gold', name: '财富分支', mark: 'I',
+    nodes: [
+      { id: 'g1', name: '财富嗅觉', max: 5, req: null, desc: (r) => `金币收益 +${r * 10}%` },
+      { id: 'g2', name: '点金术', max: 5, req: { id: 'g1', n: 3 }, desc: (r) => `暴击概率 +${r * 2}%（暴击金币 ×3）` },
+      { id: 'g3', name: '自动收益', max: 5, req: { id: 'g1', n: 2 }, desc: (r) => `自动翻币收益 +${r * 15}%` },
+    ],
+  },
+  {
+    id: 'luck', name: '概率分支', mark: 'II',
+    nodes: [
+      { id: 'l1', name: '幸运硬币', max: 5, req: null, desc: (r) => `正面概率 +${(r * 1.5).toFixed(1)}%` },
+      { id: 'l2', name: '双面好运', max: 3, req: { id: 'l1', n: 2 }, desc: (r) => `解锁多硬币后，正面率额外 +${r}%` },
+      { id: 'l3', name: '鸿运当头', max: 3, req: { id: 'l2', n: 1 }, desc: (r) => `暴击概率再 +${(r * 1.5).toFixed(1)}%` },
+    ],
+  },
+  {
+    id: 'click', name: '效率分支', mark: 'III',
+    nodes: [
+      { id: 'c1', name: '手速训练', max: 5, req: null, desc: (r) => `翻币落地间隔 -${r * 6}%` },
+      { id: 'c2', name: '连击大师', max: 3, req: { id: 'c1', n: 2 }, desc: (r) => `连击每层额外收益 +${r * 5}%（上限 10 层）` },
+      { id: 'c3', name: '助手协同', max: 3, req: { id: 'c1', n: 2 }, desc: (r) => `帮手效率 +${r * 20}%` },
+    ],
+  },
+  {
+    id: 'online', name: '联机分支', mark: 'IV',
+    nodes: [
+      { id: 'o1', name: '联机达人', max: 5, req: null, desc: (r) => `联机获胜额外获得 ${r * 20}% 赌注奖励` },
+      { id: 'o2', name: '赌注专家', max: 3, req: { id: 'o1', n: 2 }, desc: (r) => `联机获胜奖励再 +${r * 5}% 赌注` },
+      { id: 'o3', name: '以战养战', max: 2, req: { id: 'o1', n: 1 }, desc: (r) => `每轮联机结束（含失败）补贴 ${r * 25} 金币` },
+    ],
+  },
+];
+
+/* ---------------- 成就配置 ---------------- */
+const ACHIEVEMENTS = [
+  { id: 'first_flip', name: '初次落币', desc: '累计翻转硬币 1 次', target: 1, prog: (s) => s.stats.flips, reward: { coins: 5 } },
+  { id: 'flips_100', name: '手感渐成', desc: '累计翻转硬币 100 次', target: 100, prog: (s) => s.stats.flips, reward: { coins: 50 } },
+  { id: 'flips_1000', name: '翻币达人', desc: '累计翻转硬币 1,000 次', target: 1000, prog: (s) => s.stats.flips, reward: { coins: 500 } },
+  { id: 'flips_10000', name: '翻币狂潮', desc: '累计翻转硬币 10,000 次', target: 10000, prog: (s) => s.stats.flips, reward: { coins: 3000 } },
+  { id: 'coins_100', name: '第一桶金', desc: '历史最高持有 100 金币', target: 100, prog: (s) => s.stats.maxCoins, reward: { coins: 20 } },
+  { id: 'coins_1000', name: '腰缠万贯', desc: '历史最高持有 1,000 金币', target: 1000, prog: (s) => s.stats.maxCoins, reward: { coins: 100 } },
+  { id: 'coins_10000', name: '富甲一方', desc: '历史最高持有 10,000 金币', target: 10000, prog: (s) => s.stats.maxCoins, reward: { coins: 1500 } },
+  { id: 'level_5', name: '初露锋芒', desc: '玩家等级达到 Lv.5', target: 5, prog: (s) => s.level, reward: { coins: 60 } },
+  { id: 'level_10', name: '声名鹊起', desc: '玩家等级达到 Lv.10', target: 10, prog: (s) => s.level, reward: { coins: 200, tp: 1 } },
+  { id: 'coin_5', name: '精工硬币', desc: '硬币升级到 Lv.5', target: 5, prog: (s) => s.upgrades.coin, reward: { coins: 100 } },
+  { id: 'helper_5', name: '小小团队', desc: '雇佣 5 个帮手', target: 5, prog: (s) => s.upgrades.helper, reward: { coins: 150 } },
+  { id: 'multi_1', name: '多线操作', desc: '解锁多硬币同时翻转', target: 1, prog: (s) => s.upgrades.multi, reward: { coins: 100 } },
+  { id: 'auto_1', name: '机器纪元', desc: '解锁自动翻币机器', target: 1, prog: (s) => s.upgrades.auto, reward: { coins: 400 } },
+  { id: 'talent_5', name: '天赋异禀', desc: '累计点亮 5 层天赋', target: 5, prog: (s) => s.totalTalentRanks, reward: { coins: 100 } },
+  { id: 'online_first', name: '初战告捷', desc: '赢得第 1 轮联机对战', target: 1, prog: (s) => s.stats.onlineWins, reward: { coins: 100 } },
+  { id: 'online_win_3', name: '常胜将军', desc: '赢得 3 轮联机对战', target: 3, prog: (s) => s.stats.onlineWins, reward: { coins: 300 } },
+  { id: 'online_win_10', name: '对战之王', desc: '赢得 10 轮联机对战', target: 10, prog: (s) => s.stats.onlineWins, reward: { coins: 1000 } },
+  { id: 'streak_3', name: '势不可挡', desc: '联机对战取得 3 连胜', target: 3, prog: (s) => s.stats.bestStreak || 0, reward: { coins: 400 } },
+  { id: 'big_bet', name: '豪掷千金', desc: '单轮下注 500 金币并获胜', target: 500, prog: (s) => s.stats.bestBetWin, reward: { coins: 500 } },
+];
+
+/* ---------------- 数值计算 ---------------- */
+const tRank = (id) => state.talents[id] || 0;
+
+/** 正面概率 */
+function headsChance() {
+  let c = 0.5 + state.upgrades.coin * 0.02 + tRank('l1') * 0.015;
+  if (state.upgrades.multi >= 1) c += tRank('l2') * 0.01;
+  return clamp(c, 0, 0.95);
+}
+/** 每次翻币枚数 */
+function coinsPerClick() {
+  return 1 + state.upgrades.multi;
+}
+/** 连击金币倍率 */
+function comboMult(combo) {
+  return 1 + Math.min(combo, 10) * tRank('c2') * 0.05;
+}
+/** 单枚正面收益 */
+function goldPerHead(combo) {
+  let m = 1 + (state.level - 1) * 0.05;
+  m *= 1 + tRank('g1') * 0.10;
+  m *= comboMult(combo);
+  return m;
+}
+/** 暴击概率 */
+function critChance() {
+  return tRank('g2') * 0.02 + tRank('l3') * 0.015;
+}
+/** 自动翻币速度（次/秒） */
+function autoRate() {
+  const helperPart = state.upgrades.helper * 0.35 * (1 + tRank('c3') * 0.2);
+  const machinePart = state.upgrades.auto * 1.8;
+  return helperPart + machinePart;
+}
+/** 手动翻币动画时长（毫秒）—— 必须等硬币落地才能下一次 */
+function flipDuration() {
+  return Math.round(950 * (1 - tRank('c1') * 0.06));
+}
+const AUTO_FLIP_MS = 640;
+/** 联机获胜系统奖励倍率 */
+function onlineBonusRate() {
+  return tRank('o1') * 0.20 + tRank('o2') * 0.05;
+}
+/** 联机补贴 */
+function onlineSubsidy() {
+  return tRank('o3') * 25;
+}
+const sideName = (s) => (s === 'heads' ? '正面' : '反面');
+const otherSide = (s) => (s === 'heads' ? 'tails' : 'heads');
+
+/* ---------------- 导航 ---------------- */
+const VIEWS = [
+  { id: 'home', label: '首页' },
+  { id: 'solo', label: '单人' },
+  { id: 'online', label: '联机' },
+  { id: 'shop', label: '商店' },
+  { id: 'talents', label: '天赋' },
+  { id: 'achievements', label: '成就' },
+  { id: 'leaderboard', label: '排行' },
+];
+let currentView = 'home';
+
+function buildNav() {
+  const html = VIEWS.map((v) => `<button data-nav="${v.id}" onclick="go('${v.id}')" class="nav-btn">${v.label}</button>`).join('');
+  $('nav-desktop').innerHTML = html;
+  $('nav-mobile').innerHTML = html;
+}
+
+/** 切换页面并管理 3D 舞台运行状态 */
+function go(view) {
+  const prev = currentView;
+  if (prev === 'solo' && view !== 'solo') flushSoloRun();
+  currentView = view;
+  document.querySelectorAll('.view').forEach((el) => el.classList.add('hidden'));
+  const target = $('view-' + view);
+  if (target) {
+    target.classList.remove('hidden');
+    target.style.animation = 'none';
+    void target.offsetWidth;
+    target.style.animation = '';
+  }
+  document.querySelectorAll('.nav-btn').forEach((b) => b.classList.toggle('active', b.dataset.nav === view));
+
+  // 3D 舞台按需启停
+  if (homeStage) { if (view === 'home') homeStage.start(); else homeStage.stop(); }
+  if (soloStage) {
+    if (view === 'solo') {
+      solo.active = true;
+      ensureSoloStage();
+      soloStage.start();
+      renderSolo();
+    } else {
+      solo.active = false;
+      soloStage.stop();
+    }
+  }
+  if (battleStage) {
+    if (view === 'online' && net.connected) battleStage.start();
+    else if (view !== 'online') battleStage.stop();
+  }
+  refreshUI();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+/* ---------------- 提示与横幅 ---------------- */
+function showToast(msg, type = 'info') {
+  const el = document.createElement('div');
+  el.className = 'toast ' + (type === 'error' ? 'error' : type === 'win' ? 'win' : '');
+  el.textContent = msg;
+  el.style.opacity = '0';
+  el.style.transform = 'translateX(16px)';
+  $('toasts').appendChild(el);
+  requestAnimationFrame(() => { el.style.opacity = '1'; el.style.transform = 'none'; });
+  setTimeout(() => {
+    el.style.opacity = '0';
+    el.style.transform = 'translateX(16px)';
+    setTimeout(() => el.remove(), 280);
+  }, 2200);
+}
+
+const bannerQueue = [];
+let bannerBusy = false;
+/** 队列式大横幅：阶级晋升 / 成就解锁 */
+function queueBanner(kicker, title, sub) {
+  bannerQueue.push({ kicker, title, sub });
+  if (!bannerBusy) nextBanner();
+}
+function nextBanner() {
+  const item = bannerQueue.shift();
+  if (!item) { bannerBusy = false; return; }
+  bannerBusy = true;
+  $('banner-kicker').textContent = item.kicker;
+  $('banner-title').textContent = item.title;
+  $('banner-sub').textContent = item.sub;
+  const wrap = $('banner');
+  wrap.classList.remove('hidden');
+  const card = wrap.firstElementChild;
+  card.style.animation = 'none';
+  void card.offsetWidth;
+  card.style.animation = '';
+  setTimeout(() => {
+    wrap.classList.add('hidden');
+    setTimeout(nextBanner, 180);
+  }, 2100);
+}
+
+/* ---------------- 金币与成就 ---------------- */
+let grantingReward = false;
+function addCoins(amount, silent = false) {
+  state.coins += amount;
+  if (amount > 0) state.totalEarned += amount;
+  state.stats.maxCoins = Math.max(state.stats.maxCoins, Math.floor(state.coins));
+  if (!silent) checkAchievements();
+  save();
+}
+
+function checkAchievements() {
+  if (grantingReward) return;
+  let unlocked = false;
+  for (const a of ACHIEVEMENTS) {
+    if (state.achievements[a.id]) continue;
+    if (a.prog(state) >= a.target) {
+      state.achievements[a.id] = now();
+      const r = a.reward || {};
+      if (r.coins) {
+        grantingReward = true;
+        addCoins(r.coins, true);
+        grantingReward = false;
+      }
+      if (r.tp) state.talentPoints += r.tp;
+      queueBanner('成就解锁', a.name, `奖励 金币 +${fmt(r.coins || 0)}${r.tp ? ` · 天赋点 +${r.tp}` : ''}`);
+      unlocked = true;
+    }
+  }
+  if (unlocked) { save(); refreshUI(); }
+}
+
+/* ---------------- 统一刷新 ---------------- */
+function refreshUI() {
+  renderHeader();
+  if (currentView === 'home') renderHome();
+  if (currentView === 'solo') renderSolo();
+  if (currentView === 'shop') renderShop();
+  if (currentView === 'talents') renderTalents();
+  if (currentView === 'achievements') renderAchievements();
+  if (currentView === 'leaderboard') renderLeaderboard();
+  updateOnlineHud();
+}
+
+function renderHeader() {
+  $('hdr-coins').textContent = fmt(state.coins);
+  $('hdr-level').textContent = 'Lv.' + state.level;
+  $('hdr-tp').textContent = state.talentPoints;
+  $('hdr-tp-wrap').classList.toggle('hidden', state.talentPoints <= 0);
+}
+
+function renderHome() {
+  const st = state.stats;
+  $('home-name').textContent = state.name;
+  $('home-level').textContent = 'Lv.' + state.level;
+  const rk = rankOf(state.level), nr = nextRank(state.level);
+  $('home-rank').textContent = rk.name;
+  let pct = 100;
+  if (nr) {
+    $('home-rank-next').textContent = `${nr.name} · Lv.${nr.min}`;
+    pct = clamp((state.level - rk.min) / (nr.min - rk.min), 0, 1) * 100;
+  } else {
+    $('home-rank-next').textContent = '最高阶级';
+  }
+  $('home-level-bar').style.width = pct.toFixed(1) + '%';
+  $('home-next-cost').textContent = state.level >= 60 ? '已满级' : `升级需 ${fmt(levelCost())} 金币`;
+  const unlocked = ACHIEVEMENTS.filter((a) => state.achievements[a.id]).length;
+  $('home-ach-mini').textContent = `成就 ${Math.round(unlocked / ACHIEVEMENTS.length * 100)}%`;
+  $('home-record-mini').textContent = `${st.onlineWins} 胜 ${st.onlineLosses} 负`;
+
+  $('st-coins').textContent = fmt(state.coins);
+  $('st-earned').textContent = fmt(state.totalEarned);
+  $('st-flips').textContent = fmt(st.flips);
+  $('st-chance').textContent = (headsChance() * 100).toFixed(0) + '%';
+  $('st-winrate').textContent = st.onlineGames ? Math.round(st.onlineWins / st.onlineGames * 100) + '%' : '--';
+  $('st-streak').textContent = `${st.onlineStreak || 0} / ${st.bestStreak || 0}`;
+  $('st-ach').textContent = `${unlocked}/${ACHIEVEMENTS.length}`;
+  $('st-talent').textContent = state.talentPoints;
+  $('st-games').textContent = fmt(st.onlineGames);
+  $('st-bestbet').textContent = fmt(st.bestBetWin);
+  $('home-solo-best').textContent = fmt(state.soloBest);
+  $('home-solo-best-bar').style.width = clamp(state.soloBest / 1000 * 100, 0, 100).toFixed(1) + '%';
+
+  // 大厅统计
+  $('lobby-games').textContent = fmt(st.onlineGames);
+  $('lobby-wins').textContent = fmt(st.onlineWins);
+  $('lobby-streak').textContent = `${st.onlineStreak || 0} / ${st.bestStreak || 0}`;
+  $('lobby-bestbet').textContent = fmt(st.bestBetWin);
+}
+
+/* ---------------- 商店 ---------------- */
+function renderShop() {
+  $('shop-coins').textContent = fmt(state.coins);
+  $('shop-tp').textContent = state.talentPoints;
+  $('shop-list').innerHTML = SHOP.map((item) => {
+    const maxed = item.max();
+    const cost = item.cost();
+    const afford = Math.floor(state.coins) >= cost;
+    const lv = item.id === 'level' ? `Lv.${state.level}` : `Lv.${state.upgrades[item.key]}`;
+    const pct = clamp(item.progress(), 0, 1) * 100;
+    return `
+    <div class="panel" style="display:flex; flex-direction:column; gap:10px;">
+      <div class="row" style="align-items:flex-start;">
+        <div class="item-mark">${item.mark}</div>
+        <div class="grow">
+          <div class="row-between"><div class="item-name">${item.name}</div><span class="tag">${lv}</span></div>
+          <div class="item-desc">${item.desc()}</div>
+        </div>
+      </div>
+      <div class="progress"><div class="progress-fill" style="width:${pct.toFixed(1)}%"></div></div>
+      <div class="row-between">
+        <div class="item-next">${maxed ? '已达上限' : item.next()}</div>
+        <button class="btn ${maxed ? 'btn-ghost' : afford ? 'btn-gold' : 'btn-ghost'}" ${maxed ? 'disabled' : ''} onclick="buyUpgrade('${item.id}')">
+          ${maxed ? '已满级' : `${item.btnText} · ${fmt(cost)}`}
+        </button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function buyUpgrade(id) {
+  const item = SHOP.find((i) => i.id === id);
+  if (!item) return;
+  if (item.max()) { showToast('已达最高等级'); return; }
+  const cost = item.cost();
+  if (Math.floor(state.coins) < cost) {
+    showToast('金币不足', 'error');
+    const list = $('shop-list');
+    list.classList.add('shake');
+    setTimeout(() => list.classList.remove('shake'), 360);
+    return;
+  }
+  state.coins -= cost;
+  if (id === 'level') {
+    const prevRank = rankOf(state.level);
+    state.level += 1;
+    state.talentPoints += 1;
+    const newRank = rankOf(state.level);
+    if (newRank.name !== prevRank.name) {
+      queueBanner('阶级晋升', newRank.name, `Lv.${state.level} · 获得 1 点天赋点`);
+    } else {
+      queueBanner('等级提升', `Lv.${state.level}`, '获得 1 点天赋点 · 金币收益 +5%');
+    }
+    showToast(`升级成功 · Lv.${state.level}`, 'win');
+  } else {
+    state.upgrades[item.key] += 1;
+    if (id === 'coin' || id === 'multi') ensureSoloStage();
+    showToast(`${item.name} 已${item.btnText === '雇佣' ? '雇佣' : '升级'}`, 'win');
+  }
+  save();
+  checkAchievements();
+  refreshUI();
+}
+
+/* ---------------- 天赋树 ---------------- */
+const NODE_MAP = {};
+TALENTS.forEach((b) => b.nodes.forEach((n) => { NODE_MAP[n.id] = Object.assign({ branchId: b.id }, n); }));
+
+function reqMet(node) {
+  if (!node.req) return true;
+  return tRank(node.req.id) >= node.req.n;
+}
+
+function renderTalents() {
+  $('talent-points').textContent = state.talentPoints;
+  $('talent-branches').innerHTML = TALENTS.map((b) => {
+    const nodesHtml = b.nodes.map((n, idx) => {
+      const rank = tRank(n.id);
+      const maxed = rank >= n.max;
+      const locked = !reqMet(n);
+      const canBuy = !locked && !maxed && state.talentPoints > 0;
+      let action;
+      if (locked) {
+        const rn = NODE_MAP[n.req.id];
+        action = `<span class="dim" style="font-size:10px; letter-spacing:.04em;">需要「${rn.name}」${n.req.n} 层</span>`;
+      } else if (maxed) {
+        action = `<span class="gold" style="font-size:11px; letter-spacing:.12em;">已点满</span>`;
+      } else {
+        action = `<button class="btn btn-sm ${canBuy ? '' : 'btn-ghost'}" ${canBuy ? '' : 'disabled'} onclick="upgradeTalent('${n.id}')">${rank === 0 ? '点亮' : '强化'} · 1</button>`;
+      }
+      const pips = Array.from({ length: n.max }).map((_, i) => `<span class="pip ${i < rank ? 'on' : ''}"></span>`).join('');
+      return `
+        ${idx > 0 ? '<div class="talent-link"></div>' : ''}
+        <div class="talent-node ${locked ? 'locked' : ''} ${rank > 0 ? 'unlocked' : ''}">
+          <div class="row-between">
+            <div class="item-name" style="font-size:13px;">${n.name}</div>
+            <div class="pips">${pips}</div>
+          </div>
+          <div class="item-desc">${n.desc(rank)}</div>
+          <div class="row-between" style="margin-top:8px;">
+            <span class="mono muted" style="font-size:10px;">${rank}/${n.max}</span>
+            ${action}
+          </div>
+        </div>`;
+    }).join('');
+    return `
+      <div class="panel">
+        <div class="row-between">
+          <div class="panel-head">${b.name}</div>
+          <span class="tag dim-tag" style="font-family:Georgia,serif;">${b.mark}</span>
+        </div>
+        <div style="margin-top:12px;">${nodesHtml}</div>
+      </div>`;
+  }).join('');
+}
+
+function upgradeTalent(id) {
+  const node = NODE_MAP[id];
+  if (!node) return;
+  if (!reqMet(node)) { showToast('前置天赋未满足'); return; }
+  const rank = tRank(id);
+  if (rank >= node.max) { showToast('该天赋已点满'); return; }
+  if (state.talentPoints <= 0) { showToast('没有可用天赋点', 'error'); return; }
+  state.talentPoints -= 1;
+  state.talents[id] = rank + 1;
+  state.totalTalentRanks += 1;
+  showToast(`${node.name} 提升至 ${rank + 1}/${node.max}`, 'win');
+  save();
+  checkAchievements();
+  refreshUI();
+}
+
+/* ---------------- 成就 ---------------- */
+function renderAchievements() {
+  const done = ACHIEVEMENTS.filter((a) => state.achievements[a.id]).length;
+  $('ach-count').textContent = done;
+  $('ach-total').textContent = ACHIEVEMENTS.length;
+  $('ach-progress').style.width = (done / ACHIEVEMENTS.length * 100).toFixed(1) + '%';
+  $('ach-list').innerHTML = ACHIEVEMENTS.map((a, i) => {
+    const unlocked = !!state.achievements[a.id];
+    const p = clamp(a.prog(state), 0, a.target);
+    const pct = Math.floor(p / a.target * 100);
+    const r = a.reward || {};
+    return `
+      <div class="ach-card ${unlocked ? 'done' : ''}">
+        <div class="row-between">
+          <span class="ach-idx">${String(i + 1).padStart(2, '0')}</span>
+          <span class="tag ${unlocked ? '' : 'dim-tag'}">${unlocked ? '已解锁' : '未解锁'}</span>
+        </div>
+        <div class="item-name" style="margin-top:8px;">${a.name}</div>
+        <div class="item-desc">${a.desc}</div>
+        <div class="progress" style="margin-top:10px;"><div class="progress-fill" style="width:${pct}%"></div></div>
+        <div class="row-between" style="margin-top:8px; font-size:11px;">
+          <span class="mono muted">${fmt(p)} / ${fmt(a.target)}</span>
+          <span class="gold mono">+${fmt(r.coins || 0)}${r.tp ? ` · 天赋点 +${r.tp}` : ''}</span>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+/* ---------------- 排行榜 ---------------- */
+let lbTab = 'solo';
+function switchLb(tab) {
+  lbTab = tab;
+  renderLeaderboard();
+}
+
+function renderLeaderboard() {
+  document.querySelectorAll('.lb-tab').forEach((btn) => btn.classList.toggle('active', btn.dataset.lb === lbTab));
+  const box = $('lb-content');
+  if (lbTab === 'solo') {
+    const runs = [...state.soloRuns].sort((a, b) => b.coins - a.coins).slice(0, 8);
+    box.innerHTML = `
+      <div class="panel" style="background:linear-gradient(120deg, rgba(212,175,55,.2), rgba(212,175,55,.02));">
+        <div class="row-between" style="flex-wrap:wrap;">
+          <div>
+            <div class="cell-label">单人单次收益最高纪录</div>
+            <div class="serif gold" style="font-size:34px; font-weight:900; margin-top:4px;">${fmt(state.soloBest)}</div>
+          </div>
+          <div class="cell" style="min-width:150px;">
+            <div class="cell-label">累计翻币</div>
+            <div class="cell-val">${fmt(state.stats.flips)}</div>
+          </div>
+        </div>
+      </div>
+      ${runs.length ? runs.map((r, i) => `
+        <div class="list-row">
+          <span class="rank-no ${i === 0 ? 'top' : ''}">${String(i + 1).padStart(2, '0')}</span>
+          <span class="gold mono">+${fmt(r.coins)}</span>
+          <span class="grow"></span>
+          <span class="muted mono" style="font-size:11px;">${fmtTime(r.at)}</span>
+        </div>`).join('') : `<div class="panel muted" style="text-align:center; font-size:12px; letter-spacing:.14em;">暂无单人纪录</div>`}
+    `;
+  } else if (lbTab === 'online') {
+    const map = {};
+    for (const h of state.onlineHistory) {
+      if (!map[h.opp]) map[h.opp] = { opp: h.opp, wins: 0, losses: 0, draws: 0, profit: 0 };
+      if (h.result === 'win') { map[h.opp].wins++; map[h.opp].profit += h.bet; }
+      else if (h.result === 'lose') { map[h.opp].losses++; map[h.opp].profit -= h.bet; }
+      else map[h.opp].draws++;
+    }
+    const rows = Object.values(map).sort((a, b) => b.wins - a.wins || b.profit - a.profit);
+    box.innerHTML = rows.length ? rows.map((r, i) => `
+      <div class="list-row">
+        <span class="rank-no ${i === 0 ? 'top' : ''}">${String(i + 1).padStart(2, '0')}</span>
+        <div class="grow">
+          <div class="item-name" style="font-size:13px;">${escapeHtml(r.opp)}</div>
+          <div class="muted" style="font-size:11px;">${r.wins} 胜 ${r.losses} 负 ${r.draws} 平</div>
+        </div>
+        <div class="mono ${r.profit >= 0 ? 'gold' : ''}" style="font-size:14px; ${r.profit < 0 ? 'color:#e07a6e' : ''}">${r.profit >= 0 ? '+' : ''}${fmt(r.profit)}</div>
+      </div>`).join('') : `<div class="panel muted" style="text-align:center; font-size:12px; letter-spacing:.14em;">暂无联机战绩</div>`;
+  } else {
+    const hist = [...state.onlineHistory].sort((a, b) => b.at - a.at).slice(0, 20);
+    box.innerHTML = hist.length ? hist.map((h) => {
+      const cls = h.result === 'win' ? 'top' : '';
+      const text = h.result === 'win' ? '胜' : h.result === 'lose' ? '负' : '平';
+      return `
+        <div class="list-row">
+          <span class="rank-no ${cls}" style="font-family:Georgia,serif;">${text}</span>
+          <div class="grow">
+            <div class="item-name" style="font-size:13px;">对局 ${escapeHtml(h.opp)} · 赌注 ${fmt(h.bet)}</div>
+            <div class="muted" style="font-size:11px;">正 ${h.heads != null ? h.heads : '-'} : 反 ${h.tails != null ? h.tails : '-'} · 我方 ${h.my} : ${h.oppFlips} 对方 · ${fmtTime(h.at)}</div>
+          </div>
+        </div>`;
+    }).join('') : `<div class="panel muted" style="text-align:center; font-size:12px; letter-spacing:.14em;">暂无对局流水</div>`;
+  }
+}
+
+/** 修改昵称 */
+function renamePlayer() {
+  const name = prompt('输入新的昵称（最多 12 个字）', state.name);
+  if (name == null) return;
+  const trimmed = name.trim().slice(0, 12);
+  if (!trimmed) { showToast('昵称不能为空', 'error'); return; }
+  state.name = trimmed;
+  save();
+  refreshUI();
+  if (net.connected && net.dc && net.dc.readyState === 'open') netSend({ t: 'name', name: state.name });
+}
+
+/** 重置存档 */
+function resetSave() {
+  if (!confirm('确定重置全部本地存档吗？该操作不可恢复。')) return;
+  localStorage.removeItem(SAVE_KEY);
+  location.reload();
+}
+
+/* ================================================================
+ * 3D 硬币引擎（three.js）
+ * - 加载 gold_coin.glb 作为硬币模型，统一归一化并叠加「正 / 反」面标识
+ * - 模型加载失败 / WebGL 不可用时自动降级：程序化 3D 硬币 → CSS 3D 硬币
+ * ================================================================ */
+let _envTex = null;
+function getEnvTexture() {
+  if (_envTex) return _envTex;
+  const c = document.createElement('canvas');
+  c.width = 64; c.height = 256;
+  const g = c.getContext('2d');
+  const grad = g.createLinearGradient(0, 0, 0, 256);
+  grad.addColorStop(0, '#fff6dc');
+  grad.addColorStop(0.35, '#c9a54a');
+  grad.addColorStop(0.62, '#3a2c10');
+  grad.addColorStop(1, '#080706');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 64, 256);
+  const tex = new THREE.CanvasTexture(c);
+  tex.mapping = THREE.EquirectangularReflectionMapping;
+  tex.encoding = THREE.sRGBEncoding;
+  _envTex = tex;
+  return tex;
+}
+
+const CoinAssets = {
+  promise: null,
+  get() {
+    if (!this.promise) this.promise = this._load();
+    return this.promise;
+  },
+  _load() {
+    return new Promise((resolve) => {
+      if (!window.THREE) return resolve(null);
+      let finished = false;
+      const done = (tpl) => { if (!finished) { finished = true; resolve(tpl); } };
+      let timer = setTimeout(() => done(this._procedural()), 4000);
+      try {
+        const loader = new THREE.GLTFLoader();
+        loader.load('gold_coin.glb', (gltf) => {
+          clearTimeout(timer);
+          try { done(this._normalize(gltf.scene)); }
+          catch (e) { console.warn('模型处理失败，使用程序化硬币', e); done(this._procedural()); }
+        }, undefined, (err) => {
+          clearTimeout(timer);
+          console.warn('gold_coin.glb 加载失败，使用程序化硬币', err);
+          done(this._procedural());
+        });
+      } catch (e) {
+        clearTimeout(timer);
+        done(this._procedural());
+      }
+    });
+  },
+  /** 统一模型：正面朝 +Z，直径归一为 1，增强金属材质并贴上面标识 */
+  _normalize(root) {
+    root.updateMatrixWorld(true);
+    const box0 = new THREE.Box3().setFromObject(root);
+    const s0 = box0.getSize(new THREE.Vector3());
+    const inner = new THREE.Group();
+    inner.add(root);
+    // 最薄的轴转到 Z 轴（硬币平面变为 XY）
+    if (s0.y <= s0.x && s0.y <= s0.z) root.rotation.x = Math.PI / 2;
+    else if (s0.x <= s0.y && s0.x <= s0.z) root.rotation.y = Math.PI / 2;
+    const scaled = new THREE.Group();
+    scaled.add(inner);
+    scaled.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(scaled);
+    const size = box.getSize(new THREE.Vector3());
+    const center = box.getCenter(new THREE.Vector3());
+    inner.position.sub(center);
+    const diameter = Math.max(size.x, size.y);
+    const scale = 1 / diameter;
+    scaled.scale.setScalar(scale);
+    const thickness = Math.min(size.x, size.y, size.z) * scale;
+
+    inner.traverse((o) => {
+      if (!o.isMesh) return;
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      mats.forEach((m) => {
+        if (!m) return;
+        if (m.map) m.map.encoding = THREE.sRGBEncoding;
+        if ('metalness' in m) { m.metalness = 0.8; m.roughness = 0.3; m.envMapIntensity = 1.3; }
+        if (m.emissive) { m.emissive = new THREE.Color(0x2a1c04); m.emissiveIntensity = 0.35; }
+        m.needsUpdate = true;
+      });
+    });
+
+    const group = new THREE.Group();
+    group.add(scaled);
+    group.add(this._label('正', '#f6e0a3', 'rgba(18,12,2,.72)', 1, thickness));
+    group.add(this._label('反', '#e4e8ee', 'rgba(8,10,14,.8)', -1, thickness));
+    return { object: group, thickness };
+  },
+  /** 程序化 3D 硬币（GLB 加载失败时的降级方案） */
+  _procedural() {
+    const group = new THREE.Group();
+    const thickness = 0.085;
+    const bodyGeo = new THREE.CylinderGeometry(0.5, 0.5, thickness, 64, 1, false);
+    bodyGeo.rotateX(Math.PI / 2);
+    const bodyMat = new THREE.MeshStandardMaterial({ color: 0xd8b04a, metalness: 0.85, roughness: 0.28, emissive: 0x2a1c04, emissiveIntensity: 0.3 });
+    group.add(new THREE.Mesh(bodyGeo, bodyMat));
+    const ringGeo = new THREE.TorusGeometry(0.415, 0.014, 12, 64);
+    const ringMat = new THREE.MeshStandardMaterial({ color: 0xf6e0a3, metalness: 0.9, roughness: 0.22 });
+    const r1 = new THREE.Mesh(ringGeo, ringMat); r1.position.z = thickness / 2 + 0.002; group.add(r1);
+    const r2 = new THREE.Mesh(ringGeo, ringMat); r2.position.z = -thickness / 2 - 0.002; group.add(r2);
+    group.add(this._label('正', '#f6e0a3', 'rgba(18,12,2,.72)', 1, thickness));
+    group.add(this._label('反', '#e4e8ee', 'rgba(8,10,14,.8)', -1, thickness));
+    return { object: group, thickness };
+  },
+  /** 生成「正 / 反」标识贴片；反面绕 X 翻转 180°，硬币翻面后文字自动正立 */
+  _label(text, color, bg, dir, thickness) {
+    const S = 256;
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = S;
+    const ctx = cv.getContext('2d');
+    const half = S / 2;
+    ctx.beginPath(); ctx.arc(half, half, S * 0.40, 0, Math.PI * 2);
+    ctx.fillStyle = bg; ctx.fill();
+    ctx.lineWidth = 5; ctx.strokeStyle = color; ctx.globalAlpha = 0.75; ctx.stroke(); ctx.globalAlpha = 1;
+    ctx.beginPath(); ctx.arc(half, half, S * 0.33, 0, Math.PI * 2);
+    ctx.lineWidth = 2; ctx.strokeStyle = color; ctx.globalAlpha = 0.4; ctx.stroke(); ctx.globalAlpha = 1;
+    ctx.font = `900 ${Math.round(S * 0.42)}px Georgia,"Songti SC","STSong","SimSun",serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = color;
+    ctx.fillText(text, half, half + S * 0.015);
+    const tex = new THREE.CanvasTexture(cv);
+    tex.encoding = THREE.sRGBEncoding;
+    tex.anisotropy = 4;
+    const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false });
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.68, 0.68), mat);
+    const off = thickness / 2 + 0.012;
+    if (dir > 0) {
+      mesh.position.z = off;
+    } else {
+      mesh.rotation.x = Math.PI;
+      mesh.position.z = -off;
+    }
+    mesh.renderOrder = 3;
+    return mesh;
+  },
+};
+
+/* ---------------- WebGL 3D 舞台 ---------------- */
+class Stage3D {
+  constructor(canvas, host, opts = {}) {
+    this.canvas = canvas;
+    this.opts = opts;
+    this.template = null;
+    this.count = 0;
+    this.coins = [];
+    this.settledResults = [];
+    this.raf = 0;
+    this.running = false;
+    this.turntable = !!opts.turntable;
+    this.grid = null;
+
+    this.renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer.outputEncoding = THREE.sRGBEncoding;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.12;
+
+    this.scene = new THREE.Scene();
+    this.scene.environment = getEnvTexture();
+    this.camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100);
+    this.scene.add(new THREE.AmbientLight(0xffe9c2, 0.4));
+    const key = new THREE.DirectionalLight(0xfff1cf, 1.7); key.position.set(2.5, 4, 5); this.scene.add(key);
+    const rim = new THREE.DirectionalLight(0xffc65c, 0.9); rim.position.set(-4, -2.5, 2); this.scene.add(rim);
+    const top = new THREE.PointLight(0xffd98a, 0.9, 30); top.position.set(0, 3, 4); this.scene.add(top);
+    this.coinRoot = new THREE.Group();
+    this.scene.add(this.coinRoot);
+
+    this._loop = this._loop.bind(this);
+    this._ro = new ResizeObserver(() => this.resize());
+    this._ro.observe(canvas.parentElement || canvas);
+    this.resize();
+    CoinAssets.get().then((tpl) => {
+      this.template = tpl;
+      this._rebuild();
+      if (this.running) this.start();
+    });
+    this.start();
+  }
+
+  resize() {
+    const host = this.canvas.parentElement || this.canvas;
+    const w = host.clientWidth, h = host.clientHeight;
+    if (!w || !h) return;
+    this.width = w; this.height = h;
+    this.renderer.setSize(w, h, false);
+    this.camera.aspect = w / h;
+    this.camera.updateProjectionMatrix();
+    if (this.coins.length) this._applyLayout();
+    else this._fitCamera();
+  }
+
+  setCount(n) {
+    if (this.count === n) return;
+    this.count = n;
+    this._rebuild();
+  }
+
+  /** 创建 / 重建硬币实例 */
+  _rebuild() {
+    while (this.coinRoot.children.length) this.coinRoot.remove(this.coinRoot.children[0]);
+    this.coins = [];
+    const n = this.count;
+    if (!n || !this.template) return;
+    for (let i = 0; i < n; i++) {
+      const wrapper = new THREE.Group();
+      const flipper = new THREE.Group();
+      const settled = this.settledResults[i];
+      const angle = settled === false ? Math.PI : 0;
+      flipper.rotation.x = angle;
+      flipper.add(this.template.object.clone(true));
+      wrapper.add(flipper);
+      this.coinRoot.add(wrapper);
+      this.coins.push({
+        index: i, wrapper, flipper, baseX: 0, baseY: 0,
+        angle, from: angle, to: angle, startT: 0, dur: 1, hop: 0,
+        flipping: false, landT: 0, result: null, onLand: null, resolve: null, timer: 0,
+        phase: i * 0.9 + (this.opts.seed || 0),
+      });
+    }
+    this._applyLayout();
+  }
+
+  /** 按当前画布宽高比自适应排布硬币与相机 */
+  _applyLayout() {
+    const n = this.count;
+    if (!n || !this.coins.length) { this.grid = null; this._fitCamera(); return; }
+    const aspect = this.camera.aspect || 1;
+    let cols;
+    if (n <= 3) cols = n;
+    else if (n <= 6) cols = aspect < 0.9 ? 2 : 3;
+    else cols = aspect < 1.0 ? 2 : aspect < 1.5 ? 4 : 5;
+    cols = Math.min(cols, n);
+    const rows = Math.ceil(n / cols);
+    const gapX = 1.24, gapY = 1.26;
+    this.grid = { cols, rows, gapX, gapY };
+    this.coins.forEach((c, i) => {
+      const row = Math.floor(i / cols);
+      const col = i % cols;
+      const inRow = row === rows - 1 ? (n - row * cols) : cols; // 末行居中
+      const x = (col - (inRow - 1) / 2) * gapX;
+      const y = ((rows - 1) / 2 - row) * gapY;
+      c.baseX = x; c.baseY = y;
+      c.wrapper.position.x = x;
+      if (!c.flipping) c.wrapper.position.y = y;
+    });
+    this._fitCamera();
+  }
+
+  _fitCamera() {
+    if (!this.grid) {
+      this.camera.position.set(0, 0.1, 3);
+      this.camera.lookAt(0, 0, 0);
+      return;
+    }
+    const { cols, rows, gapX, gapY } = this.grid;
+    const width = cols * gapX + 0.25;
+    const height = rows * gapY + 0.25;
+    const fov = this.camera.fov * Math.PI / 180;
+    const aspect = this.camera.aspect || 1;
+    const distH = (height / 2) / Math.tan(fov / 2);
+    const distW = (width / 2) / (Math.tan(fov / 2) * aspect);
+    const dist = Math.max(1.6, Math.max(distH, distW) * 1.12);
+    this.camera.position.set(0, this.turntable ? 0.08 : 0.32, dist);
+    this.camera.lookAt(0, 0, 0);
+  }
+
+  /**
+   * 翻转硬币
+   * @param {boolean[]} results 每枚硬币结果（true 正面 / false 反面）
+   * @param {object} opts delay 起跳延迟, stagger 间隔, duration 单枚时长, hop 抛起高度, onLand 落地回调
+   * @returns {Promise} 全部硬币落地后 resolve
+   */
+  flipAll(results, opts = {}) {
+    const { delay = 0, stagger = 0, duration = 900, hop = 0.6, onLand = null } = opts;
+    if (!this.coins.length) {
+      // 模型尚未就绪：仍保证时序正确
+      return new Promise((res) => setTimeout(res, delay + stagger * Math.max(0, results.length - 1) + duration + 20));
+    }
+    const t0 = performance.now();
+    const jobs = [];
+    results.forEach((heads, i) => {
+      const c = this.coins[i];
+      if (!c) return;
+      const startT = t0 + delay + i * stagger;
+      const cur = c.angle;
+      // 目标角度：正面为 2π 整数倍，反面为 2π 整数倍 + π；至少额外转两圈
+      const base = Math.ceil((cur + Math.PI * 4) / (Math.PI * 2)) * Math.PI * 2;
+      const target = base + (heads ? 0 : Math.PI);
+      c.from = cur; c.to = target; c.startT = startT; c.dur = duration; c.hop = hop;
+      c.flipping = true; c.result = heads; c.landT = 0; c.onLand = onLand;
+      clearTimeout(c.timer);
+      jobs.push(new Promise((resolve) => {
+        const delayMs = Math.max(0, startT + duration - performance.now()) + 12;
+        c.timer = setTimeout(() => {
+          // 落地：固定最终姿态（即使舞台处于后台也能正确结算）
+          c.flipping = false;
+          c.angle = target % (Math.PI * 2);
+          c.flipper.rotation.x = c.angle;
+          c.flipper.scale.setScalar(1);
+          c.wrapper.position.y = c.baseY;
+          c.wrapper.rotation.y = 0;
+          c.wrapper.rotation.z = 0;
+          c.landT = performance.now();
+          this.settledResults[i] = heads;
+          if (c.onLand) c.onLand(i, heads);
+          resolve(i);
+        }, delayMs);
+      }));
+    });
+    return Promise.all(jobs);
+  }
+
+  _loop(t) {
+    if (!this.running) return;
+    this.raf = requestAnimationFrame(this._loop);
+    const time = t || performance.now();
+    for (const c of this.coins) {
+      if (c.flipping) {
+        if (time < c.startT) {
+          // 等待起跳
+          c.flipper.rotation.x = c.from;
+          c.wrapper.position.y = c.baseY;
+          continue;
+        }
+        const p = clamp((time - c.startT) / c.dur, 0, 1);
+        const e = 1 - Math.pow(1 - p, 3); // easeOutCubic
+        c.angle = c.from + (c.to - c.from) * e;
+        c.flipper.rotation.x = c.angle;
+        c.wrapper.position.y = c.baseY + Math.sin(Math.PI * p) * c.hop;
+        c.flipper.scale.setScalar(1 + Math.sin(Math.PI * p) * 0.05);
+        c.wrapper.rotation.y = Math.sin(time * 0.002 + c.phase) * 0.08 * (1 - p);
+      } else {
+        // 落地回弹
+        if (c.landT) {
+          const p = clamp((time - c.landT) / 240, 0, 1);
+          c.flipper.scale.setScalar(1 + Math.sin(Math.PI * p) * 0.07);
+          if (p >= 1) { c.landT = 0; c.flipper.scale.setScalar(1); }
+        }
+        if (this.turntable) {
+          // 展台缓慢旋转
+          c.wrapper.rotation.y = time * 0.0007;
+          c.wrapper.rotation.z = Math.sin(time * 0.0009 + c.phase) * 0.05;
+          c.wrapper.position.y = c.baseY + Math.sin(time * 0.0016 + c.phase) * 0.035;
+        } else {
+          // 待机微动，体现立体感
+          c.wrapper.rotation.y = Math.sin(time * 0.0011 + c.phase) * 0.16;
+          c.wrapper.rotation.z = Math.cos(time * 0.0013 + c.phase) * 0.035;
+          c.wrapper.position.y = c.baseY + Math.sin(time * 0.0018 + c.phase) * 0.03;
+        }
+      }
+    }
+    this.renderer.render(this.scene, this.camera);
+  }
+
+  start() {
+    if (this.running || !this.canvas) return;
+    this.running = true;
+    this.raf = requestAnimationFrame(this._loop);
+  }
+  stop() {
+    this.running = false;
+    cancelAnimationFrame(this.raf);
+    this.raf = 0;
+  }
+}
+
+/* ---------------- CSS 3D 回退舞台 ---------------- */
+class CssStage {
+  constructor(canvas, host, opts = {}) {
+    this.canvas = canvas;
+    this.host = host;
+    this.opts = opts;
+    this.count = 0;
+    this.coins = [];
+    this.rot = [];
+    this.results = [];
+    if (canvas) canvas.style.display = 'none';
+    this._ro = new ResizeObserver(() => { if (this.host.clientWidth > 0) this._build(); });
+    this._ro.observe(host);
+    this._build();
+  }
+  start() {}
+  stop() {}
+  resize() {}
+  setCount(n) {
+    if (this.count === n) return;
+    this.count = n;
+    this._build();
+  }
+  _build() {
+    const n = this.count;
+    if (!this.host || !n) return;
+    const hostW = this.host.clientWidth || 360, hostH = this.host.clientHeight || 240;
+    const cols = n <= 3 ? n : n <= 6 ? 3 : 5;
+    const rows = Math.ceil(n / cols);
+    const size = Math.max(34, Math.min(210, Math.min(hostW / (cols * 1.5), hostH / (rows * 1.5))));
+    this.host.innerHTML = '';
+    this.coins = []; this.rot = [];
+    for (let i = 0; i < n; i++) {
+      const el = document.createElement('div');
+      el.className = 'fb-coin';
+      el.style.width = el.style.height = size + 'px';
+      const angle = this.results[i] === false ? 180 : 0;
+      el.innerHTML = `<div class="fb-inner" style="transform:rotateX(${angle}deg)"><div class="fb-face front" style="font-size:${Math.round(size * 0.42)}px">正</div><div class="fb-face back" style="font-size:${Math.round(size * 0.42)}px">反</div></div>`;
+      this.host.appendChild(el);
+      this.coins.push(el);
+      this.rot.push(angle);
+    }
+    this.host.classList.add('on');
+  }
+  flipAll(results, opts = {}) {
+    const { delay = 0, stagger = 0, duration = 900, onLand = null } = opts;
+    if (!this.coins.length) {
+      return new Promise((res) => setTimeout(res, delay + stagger * Math.max(0, results.length - 1) + duration + 20));
+    }
+    const jobs = results.map((heads, i) => new Promise((resolve) => {
+      const el = this.coins[i];
+      if (!el) return resolve();
+      const inner = el.firstElementChild;
+      const from = this.rot[i] || 0;
+      const base = Math.ceil((from + 720) / 360) * 360;
+      const target = base + (heads ? 0 : 180);
+      this.rot[i] = target;
+      this.results[i] = heads;
+      const wait = delay + i * stagger;
+      setTimeout(() => {
+        inner.style.transition = `transform ${duration}ms cubic-bezier(.16,.74,.24,1)`;
+        inner.style.transform = `rotateX(${target}deg)`;
+        if (el.animate) {
+          el.animate([
+            { transform: 'translateY(0) scale(1)' },
+            { transform: 'translateY(-24%) scale(1.05)', offset: 0.45 },
+            { transform: 'translateY(0) scale(1)' },
+          ], { duration, easing: 'ease-in-out' });
+        }
+      }, wait);
+      setTimeout(() => {
+        if (onLand) onLand(i, heads);
+        resolve(i);
+      }, wait + duration + 12);
+    }));
+    return Promise.all(jobs);
+  }
+}
+
+/** 创建舞台：优先 WebGL 3D，失败降级 CSS 3D */
+function createStage(canvasId, cssId, opts) {
+  const canvas = $(canvasId), host = $(cssId);
+  if (window.THREE && canvas) {
+    try { return new Stage3D(canvas, host, opts); }
+    catch (e) { console.warn('WebGL 初始化失败，使用 CSS 3D 回退', e); canvas.style.display = 'none'; }
+  } else if (canvas) canvas.style.display = 'none';
+  return new CssStage(canvas, host, opts);
+}
+
+/* ================================================================
+ * 单人模式（必须等待硬币落地才能再次翻币）
+ * ================================================================ */
+const solo = {
+  active: false,
+  session: 0,
+  combo: 0,
+  busy: false,
+  history: [],
+  autoAcc: 0,
+  autoPending: 0,
+  autoFloatAt: 0,
+};
+let soloStage = null;
+let homeStage = null;
+let battleStage = null;
+
+/** 同步单人舞台硬币数量 */
+function ensureSoloStage() {
+  if (!soloStage) return;
+  const n = coinsPerClick();
+  if (soloStage.count !== n) {
+    soloStage.setCount(n);
+    solo.history = [];
+  }
+}
+
+/** 手动翻币：硬币落地前无法再次触发 */
+function manualFlip() {
+  if (solo.busy) return;
+  doFlip('manual');
+}
+
+/**
+ * 执行一次翻币（翻转 + 落地后结算）
+ * @param {'manual'|'auto'} source
+ */
+function doFlip(source) {
+  if (solo.busy || !soloStage) return false;
+  const n = coinsPerClick();
+  ensureSoloStage();
+  const results = [];
+  for (let i = 0; i < n; i++) results.push(rnd() < headsChance());
+  solo.busy = true;
+  if (solo.active) { renderFlipButton(); setSoloResult('翻转中 · 等待落地'); }
+  const dur = source === 'auto' ? AUTO_FLIP_MS : flipDuration();
+  soloStage.flipAll(results, { duration: dur, hop: 0.72 }).then(() => {
+    solo.busy = false;
+    applySoloResult(results, source);
+    if (solo.active) { renderFlipButton(); renderSolo(); }
+  });
+  return true;
+}
+
+/** 硬币落地后结算收益 */
+function applySoloResult(results, source) {
+  const isAuto = source === 'auto';
+  const n = results.length;
+  let heads = 0;
+  for (const h of results) if (h) heads++;
+
+  solo.combo = heads > 0 ? solo.combo + heads : 0;
+  let gain = 0, crits = 0;
+  if (heads > 0) {
+    const per = goldPerHead(solo.combo);
+    const critP = critChance();
+    for (let i = 0; i < heads; i++) {
+      let g = per;
+      if (critP > 0 && rnd() < critP) { g *= 3; crits++; }
+      gain += g;
+    }
+    if (isAuto) gain *= 1 + tRank('g3') * 0.15; // 自动收益天赋
+    gain = Math.round(gain * 10) / 10;
+  }
+
+  // 最近结果流（最新的在最前）
+  for (let i = 0; i < n; i++) solo.history.unshift(results[i] ? 1 : 0);
+  if (solo.history.length > 30) solo.history.length = 30;
+
+  state.stats.flips += n;
+  state.stats.heads += heads;
+  state.stats.crits += crits;
+
+  if (gain > 0) {
+    addCoins(gain);
+    solo.session += gain;
+    if (solo.session > state.soloBest) state.soloBest = Math.round(solo.session);
+  } else {
+    checkAchievements();
+  }
+
+  // 视觉反馈
+  if (solo.active) {
+    if (isAuto) {
+      solo.autoPending += gain;
+      const t = now();
+      if (t - solo.autoFloatAt > 650) {
+        if (solo.autoPending > 0) { showFloat(`+${fmtNum(solo.autoPending)}`, 'auto'); solo.autoPending = 0; }
+        solo.autoFloatAt = t;
+      }
+      if (heads > 0) setSoloResult(`自动翻币 · 正面 ${heads}/${n}`);
+    } else if (heads === 0) {
+      setSoloResult('反面');
+    } else {
+      showFloat(`${crits ? '暴击 ' : ''}+${fmtNum(gain)}`, crits ? 'crit' : 'gain');
+      setSoloResult(`正面 ${heads}/${n}${crits ? ` · 暴击 ${crits}` : ''}${solo.combo > 1 ? ` · 连击 ${solo.combo}` : ''}`);
+      pulseStage();
+    }
+  }
+  save();
+}
+
+/** 舞台金色脉冲 + 收益飘字 + 结果文字 */
+function showFloat(text, cls) {
+  const layer = $('solo-floats');
+  if (!layer) return;
+  const el = document.createElement('div');
+  el.className = 'float-gain ' + cls;
+  el.textContent = text;
+  el.style.left = (34 + Math.random() * 32) + '%';
+  layer.appendChild(el);
+  setTimeout(() => el.remove(), 1100);
+}
+function setSoloResult(text) {
+  const el = $('solo-result');
+  if (el) el.textContent = text;
+}
+function pulseStage() {
+  const el = $('solo-stage');
+  if (!el) return;
+  el.classList.remove('pulse');
+  void el.offsetWidth;
+  el.classList.add('pulse');
+}
+
+/** 翻币按钮状态：翻转中禁用，必须落地后才能再翻 */
+function renderFlipButton() {
+  const btn = $('solo-flip-btn');
+  const stateEl = $('flip-state');
+  if (!btn) return;
+  btn.disabled = solo.busy;
+  btn.textContent = solo.busy ? '硬币未落地 · 等待中' : '翻开硬币';
+  if (stateEl) stateEl.textContent = solo.busy ? '翻转中' : '就绪';
+}
+
+/** 离开单人页时记录本次收益 */
+function flushSoloRun() {
+  if (solo.session > 0) {
+    state.soloRuns.push({ coins: Math.round(solo.session), at: now() });
+    if (state.soloRuns.length > 20) state.soloRuns.shift();
+    if (solo.session > state.soloBest) state.soloBest = Math.round(solo.session);
+    solo.session = 0;
+    save();
+  }
+}
+
+function renderSolo() {
+  ensureSoloStage();
+  $('solo-session').textContent = '+' + fmt(solo.session);
+  $('solo-coins').textContent = fmt(state.coins);
+  $('solo-flips').textContent = fmt(state.stats.flips);
+  $('solo-combo').textContent = `x${solo.combo} · ${(headsChance() * 100).toFixed(0)}%`;
+
+  $('stat-multi').textContent = coinsPerClick() + ' 枚';
+  $('stat-chance').textContent = (headsChance() * 100).toFixed(1) + '%';
+  $('stat-gain').textContent = fmtNum(goldPerHead(solo.combo));
+  $('stat-crit').textContent = (critChance() * 100).toFixed(1) + '%';
+  const rate = autoRate();
+  $('stat-auto').textContent = rate > 0 ? fmtNum(rate) + ' /秒' : '0 /秒';
+
+  $('solo-auto-rate').textContent = rate > 0 ? fmtNum(rate) + ' 次/秒' : '未启用';
+  $('solo-auto-sub').textContent = rate > 0
+    ? `自动翻币间隔约 ${(1 / Math.max(rate, 1 / 3)).toFixed(1)} 秒`
+    : '雇佣帮手或购买机器后自动运行';
+  $('solo-auto-bar').style.width = clamp(rate / 6 * 100, 0, 100).toFixed(1) + '%';
+
+  const gear = [
+    ['玩家等级', `Lv.${state.level} · ${rankOf(state.level).name}`],
+    ['硬币等级', `Lv.${state.upgrades.coin}`],
+    ['帮手', `${state.upgrades.helper} 人`],
+    ['多硬币', `${coinsPerClick()} 枚/次`],
+    ['自动机器', `${state.upgrades.auto} 台`],
+    ['天赋层数', `${Object.values(state.talents).reduce((a, b) => a + b, 0)} 层`],
+  ];
+  $('solo-gear').innerHTML = gear.map(([k, v]) => `<div class="gear-row"><span>${k}</span><b>${v}</b></div>`).join('');
+
+  $('solo-history').innerHTML = solo.history.slice(0, 24).map((h) => `<span class="h-chip ${h ? 'h' : 't'}">${h ? '正' : '反'}</span>`).join('');
+  renderFlipButton();
+}
+
+/* ---------------- 自动翻币循环 ---------------- */
+let lastAutoTick = now();
+setInterval(() => {
+  const t = now();
+  const dt = Math.min(0.5, (t - lastAutoTick) / 1000);
+  lastAutoTick = t;
+  const rate = autoRate();
+  if (rate <= 0) { solo.autoAcc = 0; return; }
+  solo.autoAcc = Math.min(3, solo.autoAcc + rate * dt);
+  if (solo.autoAcc >= 1 && !solo.busy) {
+    solo.autoAcc -= 1;
+    doFlip('auto');
+  }
+}, 100);
+
+/* ================================================================
+ * 联机对战模块（WebRTC DataChannel · 局域网直连）
+ * 规则：每轮双方下注相同金额且必须选择不同面（正 / 反），
+ *       系统依次翻转 10 枚硬币，出现次数多的一面获胜。
+ * 信令：房间码（SDP 压缩后复制粘贴）或 BroadcastChannel（本机双开）
+ * ================================================================ */
+const ROUND_COINS = 10;
+const MIN_BET = 10;
+const CODE_PREFIX = 'AUREUS1:';
+
+// 局域网直连无需 STUN/TURN：仅使用本机 host candidate，配对最快、延迟最低
+const RTC_CONFIG = { iceServers: [] };
+
+const net = {
+  mode: 'p2p',
+  role: null,
+  pc: null,
+  dc: null,
+  bc: null,
+  connected: false,
+  closing: false,
+  handlingOffer: false,
+  localTimers: [],
+  opponent: { name: '对手' },
+  pingTimer: null,
+  pingMs: 0,
+};
+
+const match = {
+  phase: 'idle',           // idle | betting | countdown | flipping | ended
+  myBet: null, myConfirmed: false, mySide: null,
+  oppBet: null, oppConfirmed: false, oppSide: null,
+  bet: 0,
+  startAt: 0,
+  results: null,
+  roundNo: 0,
+  landed: 0, myLanded: 0, oppLanded: 0,
+  settled: false, rematchMe: false, rematchOpp: false,
+  tickTimer: 0,
+};
+
+let pairMode = 'p2p';
+
+/* ---------------- 日志与状态 ---------------- */
+function log(msg) {
+  const box = $('online-log');
+  if (!box) return;
+  const time = new Date().toTimeString().slice(0, 8);
+  const el = document.createElement('div');
+  el.textContent = `[${time}] ${msg}`;
+  box.prepend(el);
+  while (box.children.length > 60) box.removeChild(box.lastChild);
+}
+function setConnStatus(text, loading = false) {
+  $('conn-status').textContent = text;
+  $('pair-spinner').classList.toggle('hidden', !loading);
+}
+
+/* ---------------- 房间码编解码 ---------------- */
+function b64urlEncode(bytes) {
+  let bin = '';
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+  }
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function b64urlDecode(str) {
+  str = str.replace(/-/g, '+').replace(/_/g, '/');
+  while (str.length % 4) str += '=';
+  const bin = atob(str);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+async function packSession(desc) {
+  const json = JSON.stringify({ type: desc.type, sdp: desc.sdp });
+  const raw = new TextEncoder().encode(json);
+  if (typeof CompressionStream !== 'undefined') {
+    try {
+      const cs = new CompressionStream('deflate-raw');
+      const buf = await new Response(new Blob([raw]).stream().pipeThrough(cs)).arrayBuffer();
+      return CODE_PREFIX + 'Z' + b64urlEncode(new Uint8Array(buf));
+    } catch (e) { /* 不支持压缩则降级为直接编码 */ }
+  }
+  return CODE_PREFIX + 'P' + b64urlEncode(raw);
+}
+async function unpackSession(code) {
+  code = String(code || '').replace(/\s+/g, '');
+  if (!code.startsWith(CODE_PREFIX)) throw new Error('房间码格式不正确');
+  const flag = code[CODE_PREFIX.length];
+  const data = b64urlDecode(code.slice(CODE_PREFIX.length + 1));
+  let raw;
+  if (flag === 'Z') {
+    const ds = new DecompressionStream('deflate-raw');
+    const buf = await new Response(new Blob([data]).stream().pipeThrough(ds)).arrayBuffer();
+    raw = new Uint8Array(buf);
+  } else {
+    raw = data;
+  }
+  const obj = JSON.parse(new TextDecoder().decode(raw));
+  if (!obj || !obj.sdp) throw new Error('房间码内容无效');
+  return { type: obj.type, sdp: obj.sdp };
+}
+function plainDesc(desc) {
+  return { type: desc.type, sdp: desc.sdp };
+}
+
+/** 等待 ICE 收集完成（局域网 host candidate 很快） */
+function waitIceComplete(pc, timeout = 2500) {
+  return new Promise((resolve) => {
+    if (pc.iceGatheringState === 'complete') return resolve();
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      pc.removeEventListener('icegatheringstatechange', check);
+      resolve();
+    };
+    const check = () => { if (pc.iceGatheringState === 'complete') finish(); };
+    pc.addEventListener('icegatheringstatechange', check);
+    setTimeout(finish, timeout);
+  });
+}
+
+/* ---------------- 配对方式切换 ---------------- */
+function setPairMode(mode) {
+  if (net.connected) { showToast('已连接，无法切换配对方式'); return; }
+  pairMode = mode;
+  $('mode-p2p').classList.toggle('active', mode === 'p2p');
+  $('mode-local').classList.toggle('active', mode === 'local');
+  $('pair-hint').textContent = mode === 'p2p'
+    ? '房主生成房间码，好友粘贴后生成应答码，房主再粘贴应答码完成 P2P 直连。'
+    : '同一浏览器打开两个页面标签，一个创建房间，一个加入房间，自动交换信令并建立 WebRTC 直连。';
+}
+
+/* ---------------- 创建 / 加入房间 ---------------- */
+function createPeer() {
+  const pc = new RTCPeerConnection(RTC_CONFIG);
+  pc.onconnectionstatechange = () => {
+    log('连接状态：' + pc.connectionState);
+    if (['failed', 'disconnected', 'closed'].includes(pc.connectionState)) handleDisconnect();
+  };
+  return pc;
+}
+
+function bindChannel(dc) {
+  net.dc = dc;
+  dc.onopen = () => {
+    if (net.connected) return;
+    net.connected = true;
+    onChannelOpen();
+  };
+  dc.onmessage = (ev) => onNetMessage(ev.data);
+  dc.onclose = () => handleDisconnect();
+}
+
+function bindBroadcast() {
+  if (net.bc) return;
+  net.bc = new BroadcastChannel('aureus_coin_signal');
+  net.bc.onmessage = async (ev) => {
+    const msg = ev.data || {};
+    if (msg.room !== 'aureus_coin') return;
+    try {
+      if (msg.type === 'join-request' && net.role === 'host' && net.mode === 'local' && !net.connected && net.pc && net.pc.localDescription) {
+        net.bc.postMessage({ room: 'aureus_coin', type: 'offer', sdp: plainDesc(net.pc.localDescription) });
+      }
+      if (msg.type === 'answer' && net.role === 'host' && net.mode === 'local' && net.pc && !net.pc.remoteDescription) {
+        await net.pc.setRemoteDescription(msg.sdp);
+        log('已接收本机应答');
+      }
+      if (msg.type === 'offer' && net.role === 'guest' && net.mode === 'local' && !net.connected && !net.handlingOffer) {
+        net.handlingOffer = true;
+        log('收到房主广播，正在生成应答');
+        const pc = net.pc = createPeer();
+        pc.ondatachannel = (e) => bindChannel(e.channel);
+        await pc.setRemoteDescription(msg.sdp);
+        const answer = await pc.createAnswer();
+        await pc.setLocalDescription(answer);
+        await waitIceComplete(pc);
+        net.bc.postMessage({ room: 'aureus_coin', type: 'answer', sdp: plainDesc(pc.localDescription) });
+        $('local-pair-status').textContent = '应答已发送，正在建立连接';
+      }
+    } catch (e) {
+      log('本机配对异常：' + e.message);
+    }
+  };
+}
+
+async function hostRoom() {
+  cleanupNet();
+  resetOnlinePanels();
+  net.mode = pairMode;
+  net.role = 'host';
+  $('pair-box').classList.remove('hidden');
+  $('host-step1').classList.toggle('hidden', net.mode !== 'p2p');
+  $('guest-step').classList.add('hidden');
+  $('local-pair-box').classList.toggle('hidden', net.mode !== 'local');
+  $('host-code').value = '';
+  $('answer-input').value = '';
+  log('创建房间 · ' + (net.mode === 'p2p' ? '房间码' : '本机配对'));
+  setConnStatus('正在创建房间', true);
+  try {
+    const pc = net.pc = createPeer();
+    bindChannel(pc.createDataChannel('game', { ordered: true }));
+    const offer = await pc.createOffer();
+    await pc.setLocalDescription(offer);
+    await waitIceComplete(pc);
+
+    if (net.mode === 'p2p') {
+      $('host-code').value = await packSession(pc.localDescription);
+      setConnStatus('房间码已生成，等待好友应答码', false);
+    } else {
+      bindBroadcast();
+      const broadcastOffer = () => {
+        if (net.connected || net.closing || !net.bc) return;
+        net.bc.postMessage({ room: 'aureus_coin', type: 'offer', sdp: plainDesc(pc.localDescription) });
+      };
+      broadcastOffer();
+      net.localTimers.push(setInterval(broadcastOffer, 600));
+      $('local-pair-status').textContent = '房间已创建，等待另一个标签页加入';
+      setConnStatus('等待本机好友加入', true);
+    }
+    log('房间已就绪');
+  } catch (e) {
+    log('创建房间失败：' + e.message);
+    setConnStatus('创建失败', false);
+    showToast('创建房间失败', 'error');
+  }
+}
+
+async function joinRoom() {
+  cleanupNet();
+  resetOnlinePanels();
+  net.mode = pairMode;
+  net.role = 'guest';
+  $('pair-box').classList.remove('hidden');
+  $('host-step1').classList.add('hidden');
+  $('local-pair-box').classList.toggle('hidden', net.mode !== 'local');
+  if (net.mode === 'p2p') {
+    $('guest-step').classList.remove('hidden');
+    $('guest-step2').classList.add('hidden');
+    $('offer-input').value = '';
+    $('guest-code').value = '';
+    setConnStatus('请粘贴房主的房间码', false);
+  } else {
+    $('guest-step').classList.add('hidden');
+    bindBroadcast();
+    const ask = () => {
+      if (net.connected || net.closing || !net.bc) return;
+      net.bc.postMessage({ room: 'aureus_coin', type: 'join-request' });
+    };
+    ask();
+    net.localTimers.push(setInterval(ask, 800));
+    $('local-pair-status').textContent = '正在寻找同浏览器的房主';
+    setConnStatus('正在寻找本机房间', true);
+    log('加入房间 · 本机配对');
+  }
+}
+
+async function submitOffer() {
+  const raw = $('offer-input').value;
+  if (!raw.trim()) { showToast('请先粘贴房主房间码', 'error'); return; }
+  try {
+    const offer = await unpackSession(raw);
+    if (offer.type !== 'offer') throw new Error('这不是房主的房间码');
+    if (net.pc) { try { net.pc.close(); } catch (e) {} }
+    const pc = net.pc = createPeer();
+    pc.ondatachannel = (e) => bindChannel(e.channel);
+    await pc.setRemoteDescription(offer);
+    const answer = await pc.createAnswer();
+    await pc.setLocalDescription(answer);
+    await waitIceComplete(pc);
+    $('guest-code').value = await packSession(pc.localDescription);
+    $('guest-step2').classList.remove('hidden');
+    setConnStatus('应答码已生成，等待房主粘贴', false);
+    log('已生成应答码');
+  } catch (e) {
+    log('解析房间码失败：' + e.message);
+    showToast('房间码无效', 'error');
+    setConnStatus('房间码无效', false);
+  }
+}
+
+async function acceptAnswer() {
+  const raw = $('answer-input').value;
+  if (!raw.trim()) { showToast('请先粘贴好友应答码', 'error'); return; }
+  if (!net.pc) { showToast('请先创建房间', 'error'); return; }
+  try {
+    const answer = await unpackSession(raw);
+    if (answer.type !== 'answer') throw new Error('这不是好友的应答码');
+    await net.pc.setRemoteDescription(answer);
+    setConnStatus('应答已接收，正在建立 P2P 连接', true);
+    log('已设置应答，等待通道打开');
+  } catch (e) {
+    log('应答码无效：' + e.message);
+    showToast('应答码无效', 'error');
+  }
+}
+
+async function copyText(id) {
+  const el = $(id);
+  if (!el || !el.value) { showToast('暂无可复制内容'); return; }
+  try {
+    await navigator.clipboard.writeText(el.value);
+    showToast('已复制到剪贴板', 'win');
+  } catch (e) {
+    el.select();
+    try { document.execCommand('copy'); showToast('已复制到剪贴板', 'win'); }
+    catch (err) { showToast('复制失败，请手动复制', 'error'); }
+  }
+}
+
+/* ---------------- 连接建立 ---------------- */
+function onChannelOpen() {
+  log('P2P 通道已打开');
+  stopLocalTimers();
+  setConnStatus('已连接', false);
+  $('local-pair-status').textContent = '连接成功';
+  $('online-topbar').classList.remove('hidden');
+  $('online-lobby').classList.add('hidden');
+  $('online-role-label').textContent = net.role === 'host' ? '房主' : '好友';
+  $('bet-my-role').textContent = net.role === 'host' ? '房主' : '好友';
+  $('bet-opp-role').textContent = net.role === 'host' ? '好友' : '房主';
+  $('online-opp-name').textContent = '连接中';
+  updateOnlineHud();
+
+  netSend({ t: 'hello', name: state.name });
+  clearInterval(net.pingTimer);
+  net.pingTimer = setInterval(() => netSend({ t: 'ping', ts: now() }), 2000);
+  netSend({ t: 'ping', ts: now() });
+
+  resetMatchForBetting();
+  showBetPanel();
+}
+
+function stopLocalTimers() {
+  net.localTimers.forEach((t) => clearInterval(t));
+  net.localTimers = [];
+}
+
+function cleanupNet() {
+  net.closing = true;
+  stopLocalTimers();
+  clearInterval(net.pingTimer);
+  net.pingTimer = null;
+  clearInterval(match.tickTimer);
+  match.tickTimer = 0;
+  if (net.dc) { try { net.dc.onclose = null; net.dc.close(); } catch (e) {} }
+  if (net.pc) { try { net.pc.onconnectionstatechange = null; net.pc.close(); } catch (e) {} }
+  if (net.bc) { try { net.bc.close(); } catch (e) {} }
+  net.dc = null; net.pc = null; net.bc = null;
+  net.connected = false;
+  net.closing = false;
+  net.handlingOffer = false;
+  net.role = null;
+  net.opponent.name = '对手';
+  match.phase = 'idle';
+  $('online-ping').textContent = '直连';
+}
+
+function handleDisconnect() {
+  if (net.closing) return;
+  const wasConnected = net.connected;
+  const role = net.role;
+  log('连接已断开');
+  if ((match.phase === 'countdown' || match.phase === 'flipping') && !match.settled) {
+    addCoins(match.bet, true);
+    showToast('对方已断开，本局取消并退还赌注');
+  } else if (wasConnected) {
+    showToast('对方已离开房间');
+  } else if (role) {
+    showToast('连接失败或已取消', 'error');
+  }
+  cleanupNet();
+  resetOnlineUI();
+  refreshUI();
+}
+
+function leaveRoom() {
+  if (net.dc && net.dc.readyState === 'open') netSend({ t: 'bye' });
+  if ((match.phase === 'countdown' || match.phase === 'flipping') && !match.settled) {
+    addCoins(match.bet, true);
+    showToast('已退出对局，赌注已退还');
+  }
+  cleanupNet();
+  resetOnlineUI();
+  refreshUI();
+}
+
+function resetOnlineUI() {
+  $('online-topbar').classList.add('hidden');
+  $('online-lobby').classList.remove('hidden');
+  $('online-room').classList.add('hidden');
+  $('pair-box').classList.add('hidden');
+  $('host-step1').classList.add('hidden');
+  $('guest-step').classList.add('hidden');
+  $('guest-step2').classList.add('hidden');
+  $('local-pair-box').classList.add('hidden');
+  $('local-pair-status').textContent = '等待配对';
+  $('pair-spinner').classList.add('hidden');
+  $('conn-status').textContent = '未连接';
+  $('online-log').innerHTML = '';
+  setBetError('');
+  if (battleStage) battleStage.stop();
+  resetOnlinePanels();
+  resetMatchForBetting();
+}
+
+function resetOnlinePanels() {
+  $('online-room').classList.add('hidden');
+  $('online-bet').classList.remove('hidden');
+  $('online-battle').classList.add('hidden');
+  $('countdown-mask').classList.add('hidden');
+  $('battle-result').classList.add('hidden');
+  $('battle-slots').innerHTML = '';
+}
+
+function showBetPanel() {
+  $('online-room').classList.remove('hidden');
+  $('online-bet').classList.remove('hidden');
+  $('online-battle').classList.add('hidden');
+  if (battleStage) battleStage.stop();
+}
+
+function showBattlePanel() {
+  $('online-room').classList.remove('hidden');
+  $('online-bet').classList.add('hidden');
+  $('online-battle').classList.remove('hidden');
+  if (battleStage) battleStage.start();
+}
+
+function updateOnlineHud() {
+  const el = $('online-coins');
+  if (el) el.textContent = fmt(state.coins);
+}
+
+/* ---------------- 消息收发 ---------------- */
+function netSend(obj) {
+  if (net.dc && net.dc.readyState === 'open') {
+    try { net.dc.send(JSON.stringify(obj)); } catch (e) { log('发送失败：' + e.message); }
+  }
+}
+
+function onNetMessage(raw) {
+  let msg;
+  try { msg = JSON.parse(raw); } catch (e) { return; }
+  switch (msg.t) {
+    case 'hello':
+      net.opponent.name = msg.name || '对手';
+      $('online-opp-name').textContent = net.opponent.name;
+      log('对手加入：' + net.opponent.name);
+      break;
+    case 'name':
+      net.opponent.name = msg.name || '对手';
+      $('online-opp-name').textContent = net.opponent.name;
+      break;
+    case 'ping':
+      netSend({ t: 'pong', ts: msg.ts });
+      break;
+    case 'pong':
+      net.pingMs = Math.max(0, now() - msg.ts);
+      $('online-ping').textContent = `直连 ${net.pingMs}ms`;
+      break;
+    case 'bet':
+      if (match.phase !== 'betting') break;
+      match.oppBet = msg.amount;
+      match.oppSide = msg.side;
+      match.oppConfirmed = true;
+      if (!match.myConfirmed && match.mySide === msg.side) {
+        match.mySide = otherSide(msg.side);
+        showToast('对方已选该面，自动切换下注面');
+      }
+      renderBetPanel();
+      tryStartMatch();
+      break;
+    case 'bet-cancel':
+      match.oppBet = null;
+      match.oppSide = null;
+      match.oppConfirmed = false;
+      renderBetPanel();
+      break;
+    case 'start':
+      if (match.phase !== 'betting') break;
+      // 好友视角：自己下注的面与房主相反
+      beginRound(msg.at, msg.bet, otherSide(msg.hostSide), msg.results);
+      break;
+    case 'rematch':
+      match.rematchOpp = true;
+      maybeRematch();
+      break;
+    case 'bye':
+      handleDisconnect();
+      break;
+  }
+}
+
+/* ---------------- 下注阶段 ---------------- */
+function resetMatchForBetting() {
+  clearInterval(match.tickTimer);
+  match.tickTimer = 0;
+  match.phase = net.connected ? 'betting' : 'idle';
+  match.myBet = null; match.myConfirmed = false; match.mySide = null;
+  match.oppBet = null; match.oppConfirmed = false; match.oppSide = null;
+  match.bet = 0;
+  match.results = null;
+  match.landed = 0; match.myLanded = 0; match.oppLanded = 0;
+  match.settled = false;
+  match.rematchMe = false; match.rematchOpp = false;
+  if ($('bet-input')) $('bet-input').disabled = false;
+  setBetError('');
+  renderBetPanel();
+}
+
+function setBetError(msg) {
+  const el = $('bet-error');
+  if (el) el.textContent = msg || '';
+}
+
+function selectSide(side) {
+  if (match.phase !== 'betting' || match.myConfirmed) return;
+  if (match.oppConfirmed && match.oppSide === side) {
+    setBetError('对方已选择该面，请选择另一面');
+    return;
+  }
+  match.mySide = side;
+  setBetError('');
+  renderBetPanel();
+}
+
+function onBetInput() {
+  setBetError('');
+  if (match.myConfirmed) {
+    match.myConfirmed = false;
+    match.myBet = null;
+    netSend({ t: 'bet-cancel' });
+    renderBetPanel();
+  }
+}
+
+function syncBetInput(v) {
+  const max = Math.floor(state.coins);
+  const val = clamp(Math.floor(v), MIN_BET, Math.max(MIN_BET, max));
+  $('bet-input').value = val;
+  setBetError('');
+  if (match.myConfirmed) {
+    match.myConfirmed = false;
+    match.myBet = null;
+    netSend({ t: 'bet-cancel' });
+    renderBetPanel();
+  }
+}
+
+function confirmBet() {
+  if (match.phase !== 'betting') return;
+  if (match.myConfirmed) { showToast('已确认，等待对方'); return; }
+  if (!match.mySide) { setBetError('请先选择下注面（正面 / 反面）'); return; }
+  const raw = Number($('bet-input').value);
+  const amount = Math.floor(raw);
+  if (!Number.isFinite(raw) || raw !== amount || amount < MIN_BET) {
+    setBetError(`下注金额必须是不小于 ${MIN_BET} 的整数`);
+    return;
+  }
+  if (amount > Math.floor(state.coins)) {
+    setBetError(`金币不足，最多可下注 ${fmt(state.coins)}`);
+    return;
+  }
+  if (match.oppConfirmed && match.oppSide === match.mySide) {
+    setBetError('双方不能下注同一面，请切换下注面');
+    return;
+  }
+  setBetError('');
+  match.myBet = amount;
+  match.myConfirmed = true;
+  netSend({ t: 'bet', amount, side: match.mySide });
+  renderBetPanel();
+  tryStartMatch();
+}
+
+function renderBetPanel() {
+  // 下注面按钮
+  const headsBtn = $('side-heads'), tailsBtn = $('side-tails');
+  if (headsBtn && tailsBtn) {
+    const lockHeads = match.oppConfirmed && match.oppSide === 'heads';
+    const lockTails = match.oppConfirmed && match.oppSide === 'tails';
+    headsBtn.classList.toggle('selected', match.mySide === 'heads');
+    tailsBtn.classList.toggle('selected', match.mySide === 'tails');
+    headsBtn.disabled = match.myConfirmed || lockHeads;
+    tailsBtn.disabled = match.myConfirmed || lockTails;
+    headsBtn.querySelector('.side-text').textContent = lockHeads ? '对方已锁定' : '正面';
+    tailsBtn.querySelector('.side-text').textContent = lockTails ? '对方已锁定' : '反面';
+  }
+
+  // 状态栏
+  const myStatus = $('bet-my-status'), oppStatus = $('bet-opp-status');
+  myStatus.textContent = match.myConfirmed ? '已确认' : '未确认';
+  myStatus.style.color = match.myConfirmed ? 'var(--gold-hi)' : 'var(--text)';
+  oppStatus.textContent = match.oppConfirmed ? '已确认' : '未确认';
+  oppStatus.style.color = match.oppConfirmed ? 'var(--gold-hi)' : 'var(--text)';
+
+  $('bet-my-info').textContent = match.myConfirmed
+    ? `${sideName(match.mySide)} · ${fmt(match.myBet)} 金币`
+    : (match.mySide ? `已选 ${sideName(match.mySide)} · 待确认` : '未选择下注面');
+  $('bet-opp-info').textContent = match.oppConfirmed
+    ? `${sideName(match.oppSide)} · ${fmt(match.oppBet)} 金币`
+    : '--';
+
+  const input = $('bet-input');
+  const btn = $('bet-confirm-btn');
+  if (input) input.disabled = match.myConfirmed;
+  if (btn) {
+    btn.disabled = match.myConfirmed;
+    btn.textContent = match.myConfirmed ? '已确认 · 等待对方' : '确认下注';
+  }
+  updateOnlineHud();
+}
+
+/** 金额不一致 / 同一面：重置双方确认状态 */
+function resetBets(message) {
+  setBetError(message);
+  match.myConfirmed = false; match.myBet = null;
+  match.oppConfirmed = false; match.oppBet = null; match.oppSide = null;
+  netSend({ t: 'bet-cancel' });
+  renderBetPanel();
+}
+
+/** 双方确认后校验并开局（房主生成 10 枚硬币结果并广播） */
+function tryStartMatch() {
+  if (match.phase !== 'betting') return;
+  if (!match.myConfirmed || !match.oppConfirmed) return;
+  if (match.myBet == null || match.oppBet == null) return;
+
+  if (match.myBet !== match.oppBet) {
+    resetBets(`金额不一致：我方 ${fmt(match.myBet)} / 对方 ${fmt(match.oppBet)}，请调整为相同金额`);
+    return;
+  }
+  if (!match.mySide || !match.oppSide || match.mySide === match.oppSide) {
+    resetBets('双方不能下注同一面，请重新选择');
+    return;
+  }
+  if (net.role === 'host') {
+    const at = now() + 3100;
+    const results = [];
+    for (let i = 0; i < ROUND_COINS; i++) results.push(rnd() < 0.5); // 系统公平 50/50
+    netSend({ t: 'start', at, bet: match.myBet, hostSide: match.mySide, results });
+    beginRound(at, match.myBet, match.mySide, results);
+  }
+}
+
+/* ---------------- 对局阶段：系统翻 10 枚硬币 ---------------- */
+function buildSlots() {
+  const box = $('battle-slots');
+  box.innerHTML = '';
+  for (let i = 0; i < ROUND_COINS; i++) {
+    const s = document.createElement('span');
+    s.className = 'slot';
+    s.textContent = String(i + 1);
+    box.appendChild(s);
+  }
+}
+
+function showCountdown(n) {
+  const el = $('countdown-num');
+  el.dataset.n = String(n);
+  el.textContent = n;
+  el.classList.remove('count-pop');
+  void el.offsetWidth;
+  el.classList.add('count-pop');
+}
+
+function beginRound(at, bet, mySide, results) {
+  if (!net.connected) return;
+  if (match.phase === 'countdown' || match.phase === 'flipping') return;
+  addCoins(-bet, true); // 扣除本局赌注，结算时赢家获得 2 倍赌注
+  match.phase = 'countdown';
+  match.bet = bet;
+  match.startAt = at;
+  match.mySide = mySide;
+  match.results = results;
+  match.roundNo += 1;
+  match.landed = 0; match.myLanded = 0; match.oppLanded = 0;
+  match.settled = false; match.rematchMe = false; match.rematchOpp = false;
+
+  $('battle-my-side').textContent = sideName(mySide);
+  $('battle-opp-side').textContent = sideName(otherSide(mySide));
+  $('battle-my-count').textContent = '0';
+  $('battle-opp-count').textContent = '0';
+  $('battle-progress').textContent = `0/${ROUND_COINS}`;
+  buildSlots();
+  $('battle-result').classList.add('hidden');
+  $('battle-waiting').classList.remove('hidden');
+  $('battle-waiting').textContent = `系统翻币中 0/${ROUND_COINS}`;
+  $('countdown-label').textContent = `下注 ${fmt(bet)} · 准备开战`;
+  showCountdown(3);
+  $('countdown-mask').classList.remove('hidden');
+  showBattlePanel();
+  updateOnlineHud();
+
+  clearInterval(match.tickTimer);
+  match.tickTimer = setInterval(battleTick, 50);
+}
+
+function battleTick() {
+  if (match.phase !== 'countdown') return;
+  const remain = match.startAt - now();
+  if (remain <= 0) { startFlipping(); return; }
+  const n = Math.max(1, Math.ceil(remain / 1000));
+  const el = $('countdown-num');
+  if (el.dataset.n !== String(n)) {
+    el.dataset.n = String(n);
+    el.textContent = n;
+    el.classList.remove('count-pop');
+    void el.offsetWidth;
+    el.classList.add('count-pop');
+  }
+}
+
+/** 倒计时结束：十枚硬币依次翻转 */
+function startFlipping() {
+  if (match.phase !== 'countdown') return;
+  clearInterval(match.tickTimer);
+  match.tickTimer = 0;
+  match.phase = 'flipping';
+  $('countdown-mask').classList.add('hidden');
+  $('battle-waiting').textContent = `系统翻币中 0/${ROUND_COINS}`;
+  if (battleStage) battleStage.start();
+  const flipPromise = battleStage
+    ? battleStage.flipAll(match.results, {
+        delay: 140, stagger: 300, duration: 820, hop: 0.62,
+        onLand: (i, heads) => onCoinLanded(i, heads),
+      })
+    : Promise.resolve();
+  flipPromise.then(() => finishRound());
+}
+
+function onCoinLanded(i, heads) {
+  match.landed += 1;
+  const mine = (heads ? 'heads' : 'tails') === match.mySide;
+  if (mine) match.myLanded += 1;
+  else match.oppLanded += 1;
+  $('battle-my-count').textContent = match.myLanded;
+  $('battle-opp-count').textContent = match.oppLanded;
+  $('battle-progress').textContent = `${match.landed}/${ROUND_COINS}`;
+  $('battle-waiting').textContent = `系统翻币中 ${match.landed}/${ROUND_COINS}`;
+  const slot = $('battle-slots').children[i];
+  if (slot) {
+    slot.textContent = heads ? '正' : '反';
+    slot.classList.add(heads ? 'heads' : 'tails', 'pop');
+    setTimeout(() => slot.classList.remove('pop'), 260);
+  }
+}
+
+/** 十枚硬币全部落地：双方按同一结果确定性结算 */
+function finishRound() {
+  if (match.phase !== 'flipping' || match.settled) return;
+  match.phase = 'ended';
+  clearInterval(match.tickTimer);
+  match.tickTimer = 0;
+
+  const results = match.results || [];
+  let heads = 0;
+  for (const h of results) if (h) heads++;
+  const tails = ROUND_COINS - heads;
+  const myCount = match.mySide === 'heads' ? heads : tails;
+  const oppCount = ROUND_COINS - myCount;
+
+  let outcome, delta = 0, bonus = 0;
+  if (myCount > oppCount) {
+    outcome = 'win';
+    addCoins(match.bet * 2, true); // 返还本金 + 赢走对方赌注
+    delta = match.bet;
+    bonus = Math.round(match.bet * onlineBonusRate());
+    if (bonus > 0) addCoins(bonus, true);
+    state.stats.onlineWins++;
+    state.stats.onlineStreak = (state.stats.onlineStreak || 0) + 1;
+    state.stats.bestStreak = Math.max(state.stats.bestStreak || 0, state.stats.onlineStreak);
+    state.stats.bestBetWin = Math.max(state.stats.bestBetWin, match.bet);
+  } else if (myCount < oppCount) {
+    outcome = 'lose';
+    delta = -match.bet;
+    state.stats.onlineLosses++;
+    state.stats.onlineStreak = 0;
+  } else {
+    outcome = 'draw';
+    addCoins(match.bet, true);
+    state.stats.onlineDraws++;
+  }
+  const subsidy = onlineSubsidy();
+  if (subsidy > 0) { addCoins(subsidy, true); bonus += subsidy; }
+
+  state.stats.onlineGames++;
+  state.onlineHistory.push({
+    opp: net.opponent.name, bet: match.bet, my: myCount, oppFlips: oppCount,
+    heads, tails, result: outcome, at: now(),
+  });
+  if (state.onlineHistory.length > 100) state.onlineHistory.shift();
+  match.settled = true;
+  save();
+
+  // 展示结算
+  $('battle-waiting').classList.add('hidden');
+  $('battle-result').classList.remove('hidden');
+  const titleText = outcome === 'win' ? '胜' : outcome === 'lose' ? '负' : '平';
+  const title = $('result-title');
+  title.textContent = titleText;
+  title.className = 'result-title ' + outcome;
+  $('result-detail').textContent = `系统结果 正 ${heads} : 反 ${tails} · 我方下注 ${sideName(match.mySide)} ${myCount} : ${oppCount}`;
+  const netDelta = delta + bonus;
+  const deltaEl = $('result-delta');
+  deltaEl.textContent = `${netDelta >= 0 ? '+' : ''}${fmtNum(netDelta)}`;
+  deltaEl.className = 'result-delta ' + (netDelta > 0 ? 'win' : netDelta < 0 ? 'lose' : 'draw');
+  $('result-bonus').textContent = bonus > 0 ? `含系统奖励 +${fmtNum(bonus)} 金币` : '';
+  const nextBtn = $('result-next-btn');
+  nextBtn.disabled = false;
+  nextBtn.textContent = '下一轮';
+  log(`第 ${match.roundNo} 轮结束：正 ${heads} : 反 ${tails} · 我方${titleText}`);
+  checkAchievements();
+  refreshUI();
+}
+
+function requestRematch() {
+  if (match.phase !== 'ended' || match.rematchMe) return;
+  match.rematchMe = true;
+  netSend({ t: 'rematch' });
+  const btn = $('result-next-btn');
+  btn.disabled = true;
+  btn.textContent = '等待对方确认';
+  showToast('已请求下一轮');
+  maybeRematch();
+}
+
+function maybeRematch() {
+  if (!match.rematchMe || !match.rematchOpp || match.phase !== 'ended') return;
+  resetMatchForBetting();
+  showBetPanel();
+  const input = $('bet-input');
+  if (input) {
+    input.value = Math.max(MIN_BET, Number(input.value) || MIN_BET);
+  }
+  renderBetPanel();
+  showToast('新的一轮开始下注', 'win');
+}
+
+/* ---------------- 初始化 ---------------- */
+function init() {
+  loadState();
+  buildNav();
+  setPairMode('p2p');
+  resetOnlineUI();
+
+  // 创建 3D 舞台：首页展台 / 单人翻币台 / 联机十币台
+  homeStage = createStage('home-canvas', 'home-css', { turntable: true, seed: 1 });
+  homeStage.setCount(1);
+  soloStage = createStage('solo-canvas', 'solo-css', { seed: 2 });
+  soloStage.setCount(coinsPerClick());
+  battleStage = createStage('battle-canvas', 'battle-css', { seed: 3 });
+  battleStage.setCount(ROUND_COINS);
+  battleStage.stop();
+
+  go('home');
+  checkAchievements();
+  refreshUI();
+
+  // 空格翻币（仅单人页，且仍受落地间隔限制）
+  window.addEventListener('keydown', (e) => {
+    if (e.code !== 'Space' && e.key !== ' ') return;
+    const tag = (e.target && e.target.tagName) || '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'BUTTON') return;
+    e.preventDefault();
+    if (currentView === 'solo') manualFlip();
+  });
+
+  window.addEventListener('beforeunload', () => {
+    flushSoloRun();
+    saveNow();
+  });
+
+  if (state.stats.flips === 0) {
+    setTimeout(() => showToast('点击「翻开硬币」开始积累金币'), 500);
+  }
+}
+
+init();
+</script>
+</body>
+</html>
